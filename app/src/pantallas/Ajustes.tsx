@@ -8,6 +8,8 @@ import { fechaLarga, hoy as fechaDe } from '../dominio/fechas'
 import { estadoPresupuestos } from '../dominio/presupuestos'
 import { CATEGORIAS_GASTO, GENERAL } from '../dominio/tipos'
 import { useApp } from '../estado/contexto'
+import { esNativa } from '../nativo/nativo'
+import { TarjetaVersion } from '../nativo/TarjetaVersion'
 import { estaInstalada, useInstalar } from '../pwa/instalacion'
 import { guardarPreferencia, preferenciaActual, type PreferenciaTema } from '../tema/tema'
 
@@ -104,6 +106,8 @@ export function Ajustes() {
       </section>
 
       <button type="button" className="fila fila-tarjeta" onClick={() => navegar('/historial')}><span className="crece"><b>Historial de cambios</b><span className="tenue">Todo lo creado, editado y eliminado</span></span><Icono nombre="seguir" tamano={20} /></button>
+
+      {esNativa && <TarjetaVersion />}
 
       {!instalada && (
         <section className="tarjeta">

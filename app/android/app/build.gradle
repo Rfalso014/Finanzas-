@@ -13,6 +13,9 @@ def firma = new Properties()
 def archivoFirma = new File(System.getProperty('user.home'), 'finanzas-firma/firma.properties')
 if (archivoFirma.exists()) archivoFirma.withInputStream { firma.load(it) }
 
+// La versión se escribe en un solo sitio: el mismo archivo que la app consulta en GitHub.
+def publicada = new groovy.json.JsonSlurper().parse(file('../../../version.json'), 'UTF-8')
+
 android {
     namespace = "app.finanzaspersonales.movil"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -20,8 +23,8 @@ android {
         applicationId "app.finanzaspersonales.movil"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode publicada.codigo
+        versionName publicada.nombre
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -55,6 +58,9 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    // Tareas periódicas en segundo plano
+    implementation "androidx.work:work-runtime:2.12.0"
+    testImplementation "org.json:json:20250517"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

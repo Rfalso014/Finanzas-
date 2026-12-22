@@ -16,20 +16,27 @@ La misma app de siempre, metida en un APK con Capacitor. No necesita Chrome, ni 
 **Guarda una copia de la carpeta de la firma en un lugar seguro y no la compartas.** Android solo acepta una
 actualización si lleva la misma firma. Si se pierde, habría que desinstalar la app, y eso borra los datos.
 
-## Crear un APK nuevo
+## Publicar una versión nueva
 
-1. En `app/android/app/build.gradle`, sube `versionCode` en 1. Android rechaza versiones más antiguas.
-2. En Git Bash, desde `app/`:
+En Git Bash, desde la carpeta del proyecto:
 
 ```bash
-. ~/herramientas-android/entorno.sh
-npm run build && npx cap sync android
-cd android && ~/herramientas-android/gradle-9.8.2/bin/gradle.bat assembleRelease
+./publicar.sh 1.2 "Qué hay de nuevo"
 ```
 
-3. El resultado está en `app/android/app/build/outputs/apk/release/app-release.apk`.
+Sube el número en `version.json`, pasa las pruebas, compila, comprueba la firma y lo envía todo a GitHub.
+Si algo falla, no publica.
 
-Instálalo encima del anterior, sin desinstalar: así se conservan los datos.
+## Cómo avisa la app
+
+1. `RevisorDeVersiones.java` lee `version.json` en GitHub cada 12 horas aproximadamente, aunque la app esté cerrada.
+2. Si `codigo` es mayor que el instalado, `Avisos.java` muestra una notificación. Una sola vez por versión.
+3. Al tocarla se descarga el APK. Android pide confirmar la instalación.
+4. Al abrir la app también se comprueba, y aparece un aviso abajo.
+
+No se envía ningún dato de tus cuentas. **El repositorio debe seguir siendo público**: si pasa a privado, la app no
+puede leer `version.json` ni descargar el APK. Android puede retrasar la comprobación para ahorrar batería, y si
+fuerzas la detención de la app, no avisa hasta que la abras otra vez.
 
 ## Los datos no se comparten con la versión de Chrome
 
@@ -42,5 +49,5 @@ Configuración → Guardar copia; en la app nueva, Configuración → Restaurar.
 |---|---|
 | `Unable to establish loopback connection` | Falta cargar `entorno.sh` en esa terminal. |
 | `SDK location not found` | Crea `app/android/local.properties` con `sdk.dir=C:/Users/Administrador/herramientas-android/sdk`. |
-| «App no instalada» en el teléfono | El APK lleva otra firma o un `versionCode` menor. |
+| «App no instalada» en el teléfono | El APK lleva otra firma o un `codigo` menor en `version.json`. |
 | Se ve la versión antigua | Faltó `npx cap sync android` antes de compilar. |

@@ -4,6 +4,7 @@ import { BarraNavegacion } from './componentes/BarraNavegacion'
 import { LimiteError } from './componentes/LimiteError'
 import { Mensaje } from './componentes/Mensaje'
 import { Datos, useApp } from './estado/contexto'
+import { AvisoActualizacion } from './nativo/AvisoActualizacion'
 import { esNativa, pintarBarras } from './nativo/nativo'
 import { HojaActual } from './hojas/HojaActual'
 import { Ahorros } from './pantallas/Ahorros'
@@ -56,7 +57,7 @@ export function App() {
           <div className="app">
             <Candado><Contenido /></Candado>
             {/* El APK ya trae los archivos dentro: no usa service worker y se actualiza instalando otro APK. */}
-            {!esNativa && <AvisoVersion />}
+            {esNativa ? <AvisoActualizacion /> : <AvisoVersion />}
           </div>
         </Datos>
       </BrowserRouter>
