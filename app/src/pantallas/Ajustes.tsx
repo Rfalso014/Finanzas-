@@ -8,7 +8,7 @@ import { fechaLarga, hoy as fechaDe } from '../dominio/fechas'
 import { estadoPresupuestos } from '../dominio/presupuestos'
 import { CATEGORIAS_GASTO, GENERAL } from '../dominio/tipos'
 import { useApp } from '../estado/contexto'
-import { estaInstalada, useInstalar } from '../pwa/instalacion'
+import { useInstalada, useInstalar } from '../pwa/instalacion'
 import { guardarPreferencia, preferenciaActual, type PreferenciaTema } from '../tema/tema'
 
 const TEMAS: { valor: PreferenciaTema; texto: string }[] = [
@@ -21,6 +21,7 @@ export function Ajustes() {
   const { ajustes, presupuestos, movimientos, mes, $, abrir, avisar } = useApp()
   const navegar = useNavigate()
   const instalar = useInstalar()
+  const instalada = useInstalada()
   const [tema, setTema] = useState(preferenciaActual)
   const [huella, setHuella] = useState(false)
   useEffect(() => { hayHuella().then(setHuella).catch(() => setHuella(false)) }, [])
@@ -104,11 +105,11 @@ export function Ajustes() {
 
       <button type="button" className="fila fila-tarjeta" onClick={() => navegar('/historial')}><span className="crece"><b>Historial de cambios</b><span className="tenue">Todo lo creado, editado y eliminado</span></span><Icono nombre="seguir" tamano={20} /></button>
 
-      {!estaInstalada() && (
+      {!instalada && (
         <section className="tarjeta">
           <h2>Instalar en este dispositivo</h2>
-          <p className="tenue" style={{ margin: '6px 0 14px' }}>{instalar ? 'Se abrirá desde su propio icono y funcionará sin Internet.' : 'Abre el menú del navegador y elige «Instalar» o «Añadir a pantalla de inicio».'}</p>
-          {instalar && <button type="button" className="boton-primario" onClick={instalar}>Instalar</button>}
+          <p className="tenue" style={{ margin: '6px 0 14px' }}>Se abrirá desde su propio icono y funcionará sin Internet.</p>
+          <button type="button" className="boton-primario" onClick={instalar ?? (() => abrir({ tipo: 'instalar' }))}>Instalar</button>
         </section>
       )}
     </main>

@@ -3,6 +3,7 @@ import { useApp } from '../estado/contexto'
 import { HojaDetalle, HojaEsperado } from './HojaDetalle'
 import { HojaEscanear } from './HojaEscanear'
 import { HojaFactura } from './HojaFactura'
+import { HojaInstalar } from './HojaInstalar'
 import { HojaMovimiento } from './HojaMovimiento'
 import { HojaGuardarCopia, HojaLimite, HojaPin, HojaRegla, HojaRestaurar, HojaSaldo } from './HojasAjustes'
 import { HojaAhorro, HojaMeta } from './HojasMeta'
@@ -25,6 +26,7 @@ export function HojaActual() {
     case 'pin': return <HojaPin />
     case 'guardarCopia': return <HojaGuardarCopia />
     case 'restaurar': return <HojaRestaurar />
+    case 'instalar': return <HojaInstalar />
     default: return null
   }
 }

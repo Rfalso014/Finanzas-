@@ -26,6 +26,7 @@ export type HojaAbierta =
   | { tipo: 'pin' }
   | { tipo: 'guardarCopia' }
   | { tipo: 'restaurar' }
+  | { tipo: 'instalar' }
 
 interface Mensaje { texto: string; deshacer?: () => Promise<unknown> }
 

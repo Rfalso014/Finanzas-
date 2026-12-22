@@ -11,6 +11,7 @@ import { diasEntre, diaSemana, fechaLarga, finDeMes, hoy as fechaDe, nombreMes, 
 import { alcanzados, estadoPresupuestos } from '../dominio/presupuestos'
 import { GENERAL } from '../dominio/tipos'
 import { useApp } from '../estado/contexto'
+import { AvisoInstalar } from '../pwa/AvisoInstalar'
 import css from './Inicio.module.css'
 
 /** Aviso que se puede tocar: límites, facturas, copia de seguridad. */
@@ -78,6 +79,8 @@ export function Inicio() {
           <span className="crece">{porRecibir > 0 ? `${$(porRecibir)} por recibir este mes, aún sin sumar` : 'No hay ingresos pendientes este mes'}</span><Icono nombre="seguir" tamano={20} />
         </button>
       </section>
+
+      <AvisoInstalar />
 
       {movimientos.length === 0 && (
         <>
