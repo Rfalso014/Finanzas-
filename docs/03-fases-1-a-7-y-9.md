@@ -98,3 +98,14 @@ Para el QR, el JSON se comprime (deflate con cabecera zlib), se escribe en base6
 - **Validar:** revisar un dato antes de aceptarlo. *Ejemplo:* rechazar una factura que no suma. *Analogía:* contar el cambio antes de guardarlo.
 - **Cifrar:** volver un texto ilegible sin su contraseña. *Ejemplo:* tu copia de seguridad. *Analogía:* una carta dentro de una caja con candado.
 - **Prueba de extremo a extremo:** un programa que usa la app como una persona. *Ejemplo:* registra un gasto y revisa el saldo. *Analogía:* un probador que recorre toda la casa antes de entregarla.
+
+## Publicación
+
+La app está en https://mis-cuentas-4821.pages.dev (Cloudflare Pages, plan gratuito). Para subir una versión nueva, desde la carpeta `app`:
+
+1. `npm run build`
+2. `npx wrangler pages deploy dist --project-name mis-cuentas-4821 --branch main`
+
+La app instalada avisará de la versión nueva. Los datos del teléfono no se tocan. No cambies la dirección: el teléfono asocia los datos a ella.
+
+La primera vez hay que abrirla con Internet y esperar unos segundos para que se guarde en el teléfono. Después funciona sin conexión.
