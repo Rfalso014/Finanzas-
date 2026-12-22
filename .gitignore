@@ -1,1 +1,3 @@
 *.apk
+# El APK publicado sí se guarda, para poder descargarlo
+!/Finanzas.apk
