@@ -1,0 +1,100 @@
+import type { Centavos } from './dinero'
+import type { Fecha } from './fechas'
+
+/** Cuenta de donde sale y a donde entra el dinero de todos los días. */
+export const PRINCIPAL = 'principal'
+
+export const CATEGORIAS_GASTO = [
+  'Alimentación', 'Transporte', 'Vivienda', 'Servicios', 'Entretenimiento',
+  'Salud', 'Tecnología', 'Compras personales', 'Otros',
+] as const
+export const CATEGORIAS_INGRESO = ['Salario', 'Trabajo independiente', 'Venta', 'Regalo', 'Otros'] as const
+export const METODOS = ['Efectivo', 'Tarjeta', 'Transferencia'] as const
+export const TIPOS_GASTO = ['Variable', 'Fijo'] as const
+export const FRECUENCIAS = ['Ocasional', 'Semanal', 'Quincenal', 'Mensual'] as const
+export type Frecuencia = (typeof FRECUENCIAS)[number]
+export type FrecuenciaFija = Exclude<Frecuencia, 'Ocasional'>
+
+/**
+ * Todo lo que mueve dinero es un Movimiento. El balance se calcula sumándolos.
+ *  - apertura:      dinero que ya tenías al empezar. No es un ingreso.
+ *  - ingreso:       entra desde fuera.
+ *  - gasto:         sale hacia fuera.
+ *  - transferencia: pasa entre tus cuentas (por ejemplo, a una meta). Ni ingreso ni gasto.
+ */
+export type TipoMovimiento = 'apertura' | 'ingreso' | 'gasto' | 'transferencia'
+
+export interface Movimiento {
+  id: string
+  tipo: TipoMovimiento
+  monto: Centavos
+  fecha: Fecha
+  descripcion: string
+  /** Cuenta de donde sale. Vacía si el dinero viene de fuera. */
+  origen?: string
+  /** Cuenta a donde entra. Vacía si el dinero sale de tus cuentas. */
+  destino?: string
+  categoria?: string
+  frecuencia?: Frecuencia
+  tipoGasto?: string
+  metodo?: string
+  notas?: string
+  /** Ingreso esperado del que salió este movimiento. */
+  esperadoId?: string
+  /** Factura de la que salió este movimiento. */
+  facturaId?: string
+  creado: string
+  /** Con fecha aquí, el movimiento no cuenta, pero sigue en el historial. */
+  eliminado?: string
+}
+
+export interface Meta {
+  /** También es el identificador de su cuenta: ahorrar es transferir a esta cuenta. */
+  id: string
+  nombre: string
+  objetivo: Centavos
+  fechaLimite?: Fecha
+  descripcion?: string
+  /** Imagen reducida, guardada como texto (data URL). */
+  imagen?: string
+  creado: string
+  eliminado?: string
+}
+
+export interface Regla {
+  id: string
+  descripcion: string
+  monto: Centavos
+  categoria: string
+  frecuencia: FrecuenciaFija
+  inicio: Fecha
+  activa: boolean
+}
+
+export interface Esperado {
+  /** "regla:fecha". Como la clave no puede repetirse, un pago no puede generarse dos veces. */
+  id: string
+  reglaId?: string
+  fecha: Fecha
+  descripcion: string
+  monto: Centavos
+  categoria: string
+  frecuencia: Frecuencia
+  estado: 'pendiente' | 'recibido' | 'omitido'
+}
+
+export interface Presupuesto {
+  /** Nombre de la categoría, o GENERAL. */
+  categoria: string
+  limite: Centavos
+}
+export const GENERAL = 'General'
+
+export interface Cambio {
+  id?: number
+  momento: string
+  entidadId: string
+  texto: string
+  antes?: unknown
+  despues?: unknown
+}
