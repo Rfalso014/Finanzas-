@@ -5,7 +5,7 @@ import { anotar, bd, enTransaccion } from './bd'
 
 export type DatosMovimiento = Omit<Movimiento, 'id' | 'creado' | 'eliminado' | 'origen' | 'destino'> & { tipo: 'ingreso' | 'gasto' }
 
-const nombre = { apertura: 'Saldo inicial', ingreso: 'Ingreso', gasto: 'Gasto', transferencia: 'Transferencia' }
+const nombre = { apertura: 'Saldo inicial', ingreso: 'Ingreso', gasto: 'Gasto', transferencia: 'Movimiento de ahorro' }
 
 /** Guarda un movimiento nuevo ya completo. Lo usan todos los demás módulos. */
 export function insertar(m: Omit<Movimiento, 'id' | 'creado'>): Promise<string> {

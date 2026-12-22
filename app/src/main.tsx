@@ -7,6 +7,8 @@ import { iniciarTema } from './tema/tema'
 
 iniciarTema()
 escucharInstalacion()
+// Pide al navegador que no borre los datos cuando falte espacio. Puede negarse: por eso existen las copias.
+void navigator.storage?.persist?.()
 
 const raiz = document.getElementById('raiz')
 if (!raiz) throw new Error('Falta <div id="raiz"> en index.html')

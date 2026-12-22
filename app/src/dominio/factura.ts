@@ -2,6 +2,9 @@ import { z } from 'zod'
 import { MONTO_MAXIMO } from './dinero'
 import { esFecha } from './fechas'
 
+// Zod puede generar código al vuelo para ir más rápido. La política de seguridad lo prohíbe, y aquí no hace falta.
+z.config({ jitless: true })
+
 const centavos = z.number().int().min(-MONTO_MAXIMO).max(MONTO_MAXIMO)
 
 /**

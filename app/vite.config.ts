@@ -2,9 +2,21 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
 
+// El navegador solo permite a la app cargar y contactar su propia dirección.
+// Aunque una librería tuviera un fallo, no podría enviar tus datos a otro servidor.
+const POLITICA = [
+  "default-src 'self'", "img-src 'self' data: blob:", "style-src 'self' 'unsafe-inline'",
+  "connect-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'none'",
+].join('; ')
+
 export default defineConfig({
   plugins: [
     react(),
+    {
+      name: 'politica-de-seguridad',
+      apply: 'build', // en desarrollo Vite necesita scripts en línea
+      transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: POLITICA }, injectTo: 'head-prepend' as const }],
+    },
     VitePWA({
       // 'prompt': cuando hay una versión nueva, la app pregunta antes de recargar.
       // Así nunca se recarga sola mientras escribes un gasto.

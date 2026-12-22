@@ -11,9 +11,27 @@ const TRAZOS = {
   mas: 'M12 4v16M4 12h16',
   cerrar: 'M6 6l12 12M18 6L6 18',
   atras: 'M20 12H5M11 5l-7 7 7 7',
+  seguir: 'M9 5l7 7-7 7',
+  anterior: 'M15 5l-7 7 7 7',
+  ver: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  ocultar: 'M4 4l16 16M9.5 5.3A9.6 9.6 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3 3.6M6.2 6.8A16.5 16.5 0 0 0 2 12s4 7 10 7a9.5 9.5 0 0 0 4.5-1.1',
+  factura: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+  candado: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3',
+  Alimentación: 'M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 2-3 5-3 8h3zM17 11v10',
+  Transporte: 'M5 16v-5l2-5h10l2 5v5zM5 11h14M8 16v3M16 16v3',
+  Vivienda: 'M4 11l8-7 8 7v9H4zM10 20v-6h4v6',
+  Servicios: 'M13 3L5 14h6l-1 7 8-11h-6z',
+  Entretenimiento: 'M4 6h16v12H4zM10 9l5 3-5 3z',
+  Salud: 'M12 5v14M5 12h14',
+  Tecnología: 'M4 5h16v11H4zM9 20h6M12 16v4',
+  'Compras personales': 'M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0',
+  Otros: 'M6 12h.01M12 12h.01M18 12h.01',
 } as const
 
 export type NombreIcono = keyof typeof TRAZOS
+
+/** El icono de una categoría lleva su mismo nombre. */
+export const iconoCategoria = (c?: string): NombreIcono => (c && c in TRAZOS ? (c as NombreIcono) : 'Otros')
 
 interface Props {
   nombre: NombreIcono

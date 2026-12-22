@@ -156,6 +156,8 @@ Con los datos del prototipo: 8,000 + 46,000 - 24,325 - 9,200 = **20,475**.
 
 ## 5. Orden de desarrollo
 
+> **Estado (22 de diciembre de 2026):** fases 0 a 7 terminadas, y también la parte del teléfono de la fase 9. Falta la fase 8. El contrato JSON definitivo está en [03-fases-1-a-7-y-9.md](03-fases-1-a-7-y-9.md).
+
 | Fase | Resultado | Se aprueba cuando |
 |---|---|---|
 | 0. Preparación | Proyecto que abre, con tema, barra curva e instalación | Se instala y abre sin conexión |

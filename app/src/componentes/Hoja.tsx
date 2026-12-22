@@ -4,7 +4,6 @@ import { Icono } from './Icono'
 
 interface Props {
   titulo: string
-  abierta: boolean
   alCerrar: () => void
   children: ReactNode
 }
@@ -13,17 +12,14 @@ interface Props {
  * Panel que sube desde abajo. Usa <dialog>, que ya resuelve lo difícil:
  * bloquea el fondo, encierra el foco y se cierra con Escape o con el gesto atrás de Android.
  */
-export function Hoja({ titulo, abierta, alCerrar, children }: Props) {
+export function Hoja({ titulo, alCerrar, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const idTitulo = useId()
 
-  // React decide si está abierta; el navegador necesita que se lo pidamos con showModal().
+  // La hoja existe solo mientras está abierta. showModal() la pone encima de todo.
   useEffect(() => {
-    const dialogo = ref.current
-    if (!dialogo) return
-    if (abierta && !dialogo.open) dialogo.showModal()
-    if (!abierta && dialogo.open) dialogo.close()
-  }, [abierta])
+    if (!ref.current!.open) ref.current!.showModal()
+  }, [])
 
   return (
     <dialog

@@ -1,0 +1,132 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { leerAjustes, type Ajustes } from '../datos/ajustes'
+import { bd } from '../datos/bd'
+import { revisarAlertas } from '../datos/presupuestos'
+import { confirmarVencidos, generarEsperados } from '../datos/recurrentes'
+import { ErrorContable, saldo } from '../dominio/contabilidad'
+import { formatear } from '../dominio/dinero'
+import type { Factura } from '../dominio/factura'
+import { hoy as fechaHoy, mesDe, type Fecha, type Mes } from '../dominio/fechas'
+import { PRINCIPAL, type Esperado, type Meta, type Movimiento, type Presupuesto, type Regla } from '../dominio/tipos'
+
+/** Qué panel está abierto y con qué datos. */
+export type HojaAbierta =
+  | { tipo: 'menu' }
+  | { tipo: 'movimiento'; clase: 'gasto' | 'ingreso'; editar?: Movimiento }
+  | { tipo: 'detalle'; id: string }
+  | { tipo: 'esperado'; id: string }
+  | { tipo: 'regla'; regla: Regla }
+  | { tipo: 'meta'; meta?: Meta }
+  | { tipo: 'ahorro'; meta: Meta; sentido: 'aportar' | 'retirar' }
+  | { tipo: 'limite'; categoria?: string }
+  | { tipo: 'saldo' }
+  | { tipo: 'escanear' }
+  | { tipo: 'factura'; id: string }
+  | { tipo: 'pin' }
+  | { tipo: 'guardarCopia' }
+  | { tipo: 'restaurar' }
+
+interface Mensaje { texto: string; deshacer?: () => Promise<unknown> }
+
+interface Contexto {
+  /** Movimientos que cuentan, del más reciente al más antiguo. */
+  movimientos: Movimiento[]
+  metas: Meta[]
+  reglas: Regla[]
+  esperados: Esperado[]
+  presupuestos: Presupuesto[]
+  facturas: Factura[]
+  ajustes: Ajustes
+  hoy: Fecha
+  mes: Mes
+  disponible: number
+  /** Escribe un monto. Respeta la opción de ocultar montos. */
+  $: (centavos: number) => string
+  /** Igual, pero siempre visible: para formularios. */
+  $real: (centavos: number) => string
+  hoja: HojaAbierta | null
+  abrir: (h: HojaAbierta) => void
+  cerrar: () => void
+  mensaje: Mensaje | null
+  avisar: (m: Mensaje | null) => void
+  /** Ejecuta un cambio, cierra la hoja y avisa. Devuelve el texto del error, o null si salió bien. */
+  ejecutar: <T>(tarea: () => Promise<T>, texto: string, deshacer?: (resultado: T) => Promise<unknown>) => Promise<string | null>
+}
+
+const ContextoApp = createContext<Contexto | null>(null)
+export function useApp(): Contexto {
+  const c = use(ContextoApp)
+  if (!c) throw new Error('useApp solo funciona dentro de <Datos>')
+  return c
+}
+
+export function Datos({ children }: { children: ReactNode }) {
+  const [hoy, setHoy] = useState(fechaHoy)
+  const [hoja, setHoja] = useState<HojaAbierta | null>(null)
+  const [mensaje, setMensaje] = useState<Mensaje | null>(null)
+
+  // useLiveQuery repite la lectura cada vez que cambian esas tablas: la pantalla siempre está al día.
+  const datos = useLiveQuery(async () => {
+    const [movimientos, metas, reglas, esperados, presupuestos, facturas, ajustes] = await Promise.all([
+      bd.movimientos.toArray(), bd.metas.toArray(), bd.reglas.toArray(), bd.esperados.toArray(),
+      bd.presupuestos.toArray(), bd.facturas.toArray(), leerAjustes(),
+    ])
+    return {
+      movimientos: movimientos.filter((m) => !m.eliminado).sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creado.localeCompare(a.creado)),
+      metas: metas.filter((m) => !m.eliminado).sort((a, b) => a.creado.localeCompare(b.creado)),
+      reglas: reglas.filter((r) => r.activa),
+      esperados: esperados.sort((a, b) => a.fecha.localeCompare(b.fecha)),
+      presupuestos, facturas, ajustes,
+    }
+  }, [])
+
+  // Si la app queda abierta y pasa la medianoche, la fecha se actualiza al volver a ella.
+  useEffect(() => {
+    const revisar = () => setHoy(fechaHoy())
+    document.addEventListener('visibilitychange', revisar)
+    return () => document.removeEventListener('visibilitychange', revisar)
+  }, [])
+
+  const automaticos = datos?.ajustes.ingresosAutomaticos
+  useEffect(() => {
+    if (automaticos === undefined) return
+    generarEsperados(hoy).then(() => (automaticos ? confirmarVencidos(hoy) : 0)).catch(console.error)
+  }, [hoy, automaticos])
+
+  useEffect(() => {
+    if (!mensaje) return
+    const t = setTimeout(() => setMensaje(null), 7000)
+    return () => clearTimeout(t)
+  }, [mensaje])
+
+  const cerrar = useCallback(() => setHoja(null), [])
+
+  const valor = useMemo<Contexto | null>(() => {
+    if (!datos) return null
+    const $real = (n: number) => formatear(n, datos.ajustes.simbolo)
+    const $ = datos.ajustes.ocultarMontos ? () => `${datos.ajustes.simbolo}•••••` : $real
+    return {
+      ...datos, hoy, mes: mesDe(hoy), disponible: saldo(datos.movimientos, PRINCIPAL), $, $real,
+      hoja, mensaje, cerrar, avisar: setMensaje,
+      abrir: (h) => { setMensaje(null); setHoja(h) },
+      ejecutar: async (tarea, texto, deshacer) => {
+        try {
+          const resultado = await tarea()
+          const alertas = await revisarAlertas()
+          const extra = alertas.map((a) => (a.restante < 0 ? ` Pasaste el límite de ${a.categoria}.` : ` ${a.categoria} llegó al ${a.umbral}% del límite.`)).join('')
+          setHoja(null)
+          setMensaje({ texto: texto + extra, ...(deshacer && { deshacer: () => deshacer(resultado) }) })
+          return null
+        } catch (e) {
+          if (e instanceof ErrorContable) return e.message
+          console.error(e)
+          return 'No se pudo guardar. Revisa que el teléfono tenga espacio libre.'
+        }
+      },
+    }
+  }, [datos, hoy, hoja, mensaje, cerrar])
+
+  if (!valor) return null // dura milésimas de segundo: la base está en el propio teléfono
+  return <ContextoApp value={valor}>{children}</ContextoApp>
+}

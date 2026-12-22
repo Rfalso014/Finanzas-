@@ -1,6 +1,6 @@
 .portada {
   margin: calc(-12px - env(safe-area-inset-top)) -16px 0;
-  padding: calc(12px + env(safe-area-inset-top)) 20px 36px;
+  padding: calc(12px + env(safe-area-inset-top)) 20px 84px;
   border-radius: 0 0 36px 36px;
   background: var(--portada);
   color: #fff;
@@ -8,4 +8,12 @@
 .portada h1 { font-size: 1.25rem; font-weight: 560; }
 .portada h1::first-letter { text-transform: uppercase; }
 .portada .etiqueta { margin-top: 14px; color: #c9ddeb; }
-.monto { font-size: 3.5rem; line-height: 1.08; font-weight: 640; font-stretch: 108%; letter-spacing: -0.025em; }
+.monto { overflow-wrap: anywhere; font-size: clamp(2.25rem, 14vw, 3.5rem); line-height: 1.08; font-weight: 640; font-stretch: 108%; letter-spacing: -0.025em; }
+.porDia { margin-top: 8px; font-size: 0.9375rem; color: #dce9f2; }
+.resumen { margin-top: -94px; box-shadow: 0 10px 28px #0b223326; }
+.pendiente { width: 100%; min-height: 48px; margin-top: 12px; padding: 10px 0 0; display: flex; align-items: center; gap: 8px; border: 0; border-top: 1px solid var(--linea); background: none; font-size: 0.9375rem; text-align: left; }
+.metas { display: flex; gap: 12px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 4px; scrollbar-width: none; }
+.meta { width: 156px; flex: none; padding: 16px; display: flex; flex-direction: column; gap: 12px; border: 0; border-radius: 24px; background: var(--tarjeta); text-align: left; }
+.anillo { position: relative; width: 76px; height: 76px; display: grid; place-items: center; color: var(--ambar-tinta); }
+.anillo > svg:first-child { position: absolute; inset: 0; }
+.meta b { display: block; font-size: 1.25rem; font-weight: 640; }
