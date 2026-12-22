@@ -3,13 +3,28 @@ import { useSyncExternalStore } from 'react'
 // Chrome ofrece este evento, pero TypeScript aún no lo conoce: describimos lo que usamos.
 interface EventoInstalacion extends Event {
   prompt: () => Promise<unknown>
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
 }
 
+/** En qué punto está la instalación. Aceptar NO significa que haya terminado. */
+export type EstadoInstalacion = 'sin-empezar' | 'instalando' | 'sin-confirmar' | 'terminada'
+
+// Si Chrome no avisa en este tiempo, lo decimos en vez de dar por hecho que funcionó.
+const ESPERA_MS = 60_000
+
 let evento: EventoInstalacion | null = null
-let recienInstalada = false
+let estado: EstadoInstalacion = 'sin-empezar'
+let reloj: ReturnType<typeof setTimeout> | undefined
 const oyentes = new Set<() => void>()
 const cambiar = (nuevo: EventoInstalacion | null) => {
   evento = nuevo
+  oyentes.forEach((avisar) => avisar())
+}
+
+const pasarA = (nuevo: EstadoInstalacion) => {
+  clearTimeout(reloj)
+  estado = nuevo
+  if (nuevo === 'instalando') reloj = setTimeout(() => pasarA('sin-confirmar'), ESPERA_MS)
   oyentes.forEach((avisar) => avisar())
 }
 
@@ -20,21 +35,21 @@ export function escucharInstalacion(): void {
     cambiar(e as EventoInstalacion)
   })
   window.addEventListener('appinstalled', () => {
-    recienInstalada = true
-    cambiar(null)
+    evento = null
+    pasarA('terminada')
   })
 }
 
 export const estaInstalada = () =>
-  recienInstalada || window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
+  window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
 
 const suscribir = (avisar: () => void) => {
   oyentes.add(avisar)
   return () => oyentes.delete(avisar)
 }
 
-/** Como estaInstalada(), pero la pantalla se actualiza en cuanto termina la instalación. */
-export const useInstalada = () => useSyncExternalStore(suscribir, estaInstalada)
+/** La pantalla se actualiza cada vez que avanza la instalación. */
+export const useEstadoInstalacion = () => useSyncExternalStore(suscribir, () => estado)
 
 export type Entorno = 'iphone' | 'incrustado' | 'android' | 'pc'
 
@@ -53,6 +68,10 @@ export function useInstalar(): (() => void) | null {
   if (!actual) return null
   return () => {
     void actual.prompt()
+    void actual.userChoice.then(({ outcome }) => {
+      // 'appinstalled' puede llegar antes que esta respuesta: no volver atrás.
+      if (outcome === 'accepted' && estado !== 'terminada') pasarA('instalando')
+    })
     cambiar(null) // el navegador solo deja usar el evento una vez
   }
 }

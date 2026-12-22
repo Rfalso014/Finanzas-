@@ -8,7 +8,7 @@ import { fechaLarga, hoy as fechaDe } from '../dominio/fechas'
 import { estadoPresupuestos } from '../dominio/presupuestos'
 import { CATEGORIAS_GASTO, GENERAL } from '../dominio/tipos'
 import { useApp } from '../estado/contexto'
-import { useInstalada, useInstalar } from '../pwa/instalacion'
+import { estaInstalada, useInstalar } from '../pwa/instalacion'
 import { guardarPreferencia, preferenciaActual, type PreferenciaTema } from '../tema/tema'
 
 const TEMAS: { valor: PreferenciaTema; texto: string }[] = [
@@ -21,7 +21,7 @@ export function Ajustes() {
   const { ajustes, presupuestos, movimientos, mes, $, abrir, avisar } = useApp()
   const navegar = useNavigate()
   const instalar = useInstalar()
-  const instalada = useInstalada()
+  const instalada = estaInstalada()
   const [tema, setTema] = useState(preferenciaActual)
   const [huella, setHuella] = useState(false)
   useEffect(() => { hayHuella().then(setHuella).catch(() => setHuella(false)) }, [])

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Hoja } from '../componentes/Hoja'
 import { useApp } from '../estado/contexto'
-import { detectarEntorno, useInstalar, type Entorno } from '../pwa/instalacion'
+import { detectarEntorno, useEstadoInstalacion, useInstalar, type Entorno } from '../pwa/instalacion'
 
 const PASOS: Record<Entorno, string[]> = {
   android: [
@@ -26,6 +26,7 @@ const PASOS: Record<Entorno, string[]> = {
 export function HojaInstalar() {
   const { cerrar } = useApp()
   const instalar = useInstalar()
+  const estado = useEstadoInstalacion()
   const [copiada, setCopiada] = useState('')
   const entorno = detectarEntorno()
   const version = /(?:Chrome|CriOS|Version|Firefox)\/(\d+)/.exec(navigator.userAgent)?.[0] ?? 'desconocido'
@@ -48,7 +49,7 @@ export function HojaInstalar() {
         <button type="button" className="boton-suave" onClick={async () => {
           try { await navigator.clipboard.writeText(location.origin); setCopiada('Dirección copiada') } catch { setCopiada(location.origin) }
         }}>{copiada || 'Copiar dirección'}</button>
-        <p className="tenue" style={{ fontSize: '0.8125rem' }}>Mientras tanto puedes usarla aquí, en el navegador. Datos para pedir ayuda: {entorno}, {version}, {instalar ? 'instalable' : 'sin oferta de instalación'}.</p>
+        <p className="tenue" style={{ fontSize: '0.8125rem' }}>Mientras tanto puedes usarla aquí, en el navegador. Datos para pedir ayuda: {entorno}, {version}, {instalar ? 'instalable' : 'sin oferta de instalación'}, {estado}.</p>
       </div>
     </Hoja>
   )

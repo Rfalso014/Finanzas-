@@ -23,7 +23,9 @@ export default defineConfig({
       registerType: 'prompt',
       // El manifiesto es la "ficha" que el teléfono lee para instalar la app.
       manifest: {
-        id: '/',
+        // Identidad de la app para Android. No es una dirección: cambiarla no toca los datos,
+        // pero hace que Chrome la trate como una app nueva. No la cambies sin necesidad.
+        id: '/finanzas-v2',
         name: 'Finanzas personales',
         short_name: 'Finanzas',
         description: 'Ingresos, gastos y metas de ahorro, guardados en tu teléfono.',
@@ -34,10 +36,10 @@ export default defineConfig({
         background_color: '#0C3B5E',
         theme_color: '#0C3B5E',
         icons: [
-          { src: 'icono-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icono-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/icono-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icono-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
           // 'maskable': Android puede recortarlo en círculo sin cortar el dibujo.
-          { src: 'icono-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: '/icono-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
