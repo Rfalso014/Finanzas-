@@ -1,0 +1,40 @@
+import react from '@vitejs/plugin-react'
+import { VitePWA } from 'vite-plugin-pwa'
+import { defineConfig } from 'vitest/config'
+
+export default defineConfig({
+  plugins: [
+    react(),
+    VitePWA({
+      // 'prompt': cuando hay una versión nueva, la app pregunta antes de recargar.
+      // Así nunca se recarga sola mientras escribes un gasto.
+      registerType: 'prompt',
+      // El manifiesto es la "ficha" que el teléfono lee para instalar la app.
+      manifest: {
+        id: '/',
+        name: 'Finanzas personales',
+        short_name: 'Finanzas',
+        description: 'Ingresos, gastos y metas de ahorro, guardados en tu teléfono.',
+        lang: 'es-DO',
+        start_url: '/',
+        display: 'standalone', // se abre sin la barra del navegador
+        orientation: 'portrait',
+        background_color: '#0C3B5E',
+        theme_color: '#0C3B5E',
+        icons: [
+          { src: 'icono-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icono-512.png', sizes: '512x512', type: 'image/png' },
+          // 'maskable': Android puede recortarlo en círculo sin cortar el dibujo.
+          { src: 'icono-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        // Archivos que se guardan en el teléfono para abrir la app sin Internet.
+        globPatterns: ['**/*.{js,css,html,woff2,png}'],
+        // Sin conexión, cualquier ruta (/ahorros, /ajustes...) abre la misma app.
+        navigateFallback: '/index.html',
+      },
+    }),
+  ],
+  test: { environment: 'node', include: ['tests/**/*.test.ts'] },
+})

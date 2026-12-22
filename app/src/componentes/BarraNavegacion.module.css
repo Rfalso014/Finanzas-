@@ -1,0 +1,77 @@
+.barra {
+  position: fixed;
+  z-index: 2;
+  bottom: 0;
+  left: 50%;
+  width: min(100%, 480px);
+  transform: translateX(-50%);
+  height: var(--alto-barra);
+  pointer-events: none; /* el hueco curvo deja pasar los toques */
+}
+
+/* Difumina la lista al llegar a la barra, para que no asome texto por el hueco. */
+.barra::before {
+  content: '';
+  position: absolute;
+  inset: -54px 0 0;
+  background: linear-gradient(to top, var(--fondo) 62%, transparent);
+}
+
+/* El fondo son tres piezas: lado izquierdo, curva fija de 144 px y lado derecho.
+   Los lados se estiran con la pantalla y la curva nunca se deforma. */
+.fondo {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 144px 1fr;
+  color: var(--tarjeta);
+  filter: drop-shadow(0 -4px 14px #0b22331f);
+}
+.lado { background: currentColor; margin: 0 -1px; }
+.lado:first-child { border-top-left-radius: 30px; }
+.lado:last-child { border-top-right-radius: 30px; }
+.curva { display: flex; flex-direction: column; }
+.curva svg { display: block; flex: none; }
+.curva::after { content: ''; flex: 1; margin-top: -1px; background: currentColor; }
+
+.enlaces {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr 84px 1fr 1fr;
+  padding: 8px 4px calc(12px + env(safe-area-inset-bottom));
+  pointer-events: auto;
+}
+.enlace {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--tenue);
+  /* Máximo 14 px: con letra gigante, "Movimientos" no debe invadir a su vecino. */
+  font-size: min(0.75rem, 14px);
+  font-weight: 480;
+  text-decoration: none;
+}
+.enlace.activo { color: var(--tinta); font-weight: 680; }
+
+.agregar {
+  position: absolute;
+  left: calc(50% - 32px);
+  top: -26px;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ambar);
+  color: var(--sobre-ambar);
+  box-shadow: 0 8px 18px #7a440052;
+  pointer-events: auto;
+  transition: transform 120ms ease-out;
+}
+.agregar:active { transform: scale(0.94); }

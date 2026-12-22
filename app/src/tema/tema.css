@@ -1,0 +1,110 @@
+/* La letra viaja dentro de la app: funciona sin Internet y no avisa a Google de cada uso. */
+@font-face {
+  font-family: 'Roboto Flex';
+  src: url('@fontsource-variable/roboto-flex/files/roboto-flex-latin-wdth-normal.woff2') format('woff2');
+  font-weight: 100 1000;
+  font-stretch: 25% 151%;
+  font-display: swap;
+}
+
+/* Colores con nombre de función, no de color. Los componentes usan var(--tarjeta), var(--tinta)...
+   y por eso el tema oscuro solo tiene que cambiar esta lista. */
+:root {
+  color-scheme: light;
+  --fondo: #edf1f5;
+  --tarjeta: #ffffff;
+  --tinta: #10202c;
+  --tenue: #4f606d;
+  --linea: #dde4ea;
+  --borde: #a9b7c2;
+  --portada: #0c3b5e;
+  --primario: #0c4a75;
+  --sobre-primario: #ffffff;
+  --suave: #e3eef6;
+  --ambar: #f5b342;
+  --sobre-ambar: #2b1b00;
+  --ambar-suave: #ffebcb;
+  --ambar-tinta: #7a4400;
+  --gasto-suave: #f9e6ec;
+  --gasto-tinta: #8e2349;
+  --alto-barra: calc(96px + env(safe-area-inset-bottom));
+}
+
+:root[data-tema='oscuro'] {
+  color-scheme: dark;
+  --fondo: #0e1820;
+  --tarjeta: #17242f;
+  --tinta: #e6edf2;
+  --tenue: #a7b7c3;
+  --linea: #2a3a47;
+  --borde: #4a5e6d;
+  --portada: #123f60;
+  --primario: #9ad4f5;
+  --sobre-primario: #06263b;
+  --suave: #203544;
+  --ambar-suave: #46310f;
+  --ambar-tinta: #ffc879;
+  --gasto-suave: #3a2530;
+  --gasto-tinta: #f5aec2;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--tinta);
+  /* rem y no px: si agrandas la letra del teléfono, la app también la agranda. */
+  font: 1rem/1.4 'Roboto Flex', Roboto, system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+h1, h2, p { margin: 0; }
+h1 { font-size: 1.625rem; line-height: 1.2; font-weight: 620; font-stretch: 106%; letter-spacing: -0.01em; }
+h2 { font-size: 1.125rem; line-height: 1.3; font-weight: 620; }
+
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+button:active:not(:disabled) { filter: brightness(0.93); }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid #d97c00; outline-offset: 2px; }
+
+/* En la PC la app conserva el ancho de un teléfono. */
+.app { position: relative; max-width: 480px; min-height: 100dvh; margin: 0 auto; }
+
+.pantalla {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: calc(12px + env(safe-area-inset-top)) 16px calc(var(--alto-barra) + 48px);
+}
+.encabezado { display: flex; align-items: center; min-height: 56px; }
+.encabezado h1 { flex: 1; }
+.tarjeta { background: var(--tarjeta); border-radius: 24px; padding: 18px; }
+.tenue { color: var(--tenue); font-size: 0.9375rem; }
+
+.boton-icono {
+  width: 48px; height: 48px; flex: none; padding: 0;
+  display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: none; color: inherit;
+}
+.boton-primario, .boton-suave {
+  min-height: 52px; padding: 0 18px; border: 0; border-radius: 16px; font-weight: 600;
+}
+.boton-primario { background: var(--primario); color: var(--sobre-primario); }
+.boton-suave { background: var(--suave); color: var(--primario); }
+
+/* Control de pestañas: Gastos | Ingresos, y la elección de tema. */
+.segmentos { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 16px; background: var(--suave); }
+.segmentos > * {
+  min-height: 48px; padding: 0 8px; display: grid; place-items: center;
+  border: 0; border-radius: 12px; background: none; color: var(--tinta); text-decoration: none;
+}
+.segmentos > .activo { background: var(--tarjeta); font-weight: 620; }
+
+.vacio { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 36px 24px; text-align: center; }
+.vacio svg { color: var(--primario); margin-bottom: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

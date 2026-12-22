@@ -1,0 +1,11 @@
+.portada {
+  margin: calc(-12px - env(safe-area-inset-top)) -16px 0;
+  padding: calc(12px + env(safe-area-inset-top)) 20px 36px;
+  border-radius: 0 0 36px 36px;
+  background: var(--portada);
+  color: #fff;
+}
+.portada h1 { font-size: 1.25rem; font-weight: 560; }
+.portada h1::first-letter { text-transform: uppercase; }
+.portada .etiqueta { margin-top: 14px; color: #c9ddeb; }
+.monto { font-size: 3.5rem; line-height: 1.08; font-weight: 640; font-stretch: 108%; letter-spacing: -0.025em; }
