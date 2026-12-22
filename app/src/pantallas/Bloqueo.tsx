@@ -60,7 +60,7 @@ function Bloqueada({ huella, alAbrir }: { huella: boolean; alAbrir: () => void }
         {(error || segundos > 0) && <p className="error" role="alert">{error} {segundos > 0 && `Podrás probar otra vez en ${segundos} s.`}</p>}
         {huella && <button type="button" className="boton-primario" onClick={async () => ((await comprobarHuella()) ? alAbrir() : setError('No se reconoció. Usa tu PIN.'))}>Usar huella o rostro</button>}
         <button type="button" className="boton-texto" onClick={() => setAyuda(!ayuda)}>Olvidé mi PIN</button>
-        {ayuda && <p className="pista">El PIN no se puede recuperar. Borra los datos de esta app desde los ajustes del navegador y restaura tu copia de seguridad.</p>}
+        {ayuda && <p className="pista">El PIN no se puede recuperar. Borra los datos de esta app desde los ajustes del teléfono y restaura tu copia de seguridad.</p>}
       </section>
     </main>
   )

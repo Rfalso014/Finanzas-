@@ -81,7 +81,7 @@ export function HojaEscanear() {
     <Hoja titulo="Escanear factura" alCerrar={cerrar}>
       <div className="formulario">
         {!sinCamara && <video ref={video} muted playsInline aria-label="Vista de la cámara" style={{ width: '100%', height: 340, objectFit: 'cover', borderRadius: 24, background: '#0b1720' }} />}
-        {sinCamara && <p className="pista">No se pudo usar la cámara. Permítela en los ajustes del navegador o importa el archivo.</p>}
+        {sinCamara && <p className="pista">No se pudo usar la cámara. Permítela en los ajustes del teléfono o importa el archivo.</p>}
         {estado && <p role="status">{estado}</p>}
         {error && <p className="error" role="alert">{error}</p>}
         <label className="campo">

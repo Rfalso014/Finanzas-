@@ -4,6 +4,7 @@ import { BarraNavegacion } from './componentes/BarraNavegacion'
 import { LimiteError } from './componentes/LimiteError'
 import { Mensaje } from './componentes/Mensaje'
 import { Datos, useApp } from './estado/contexto'
+import { esNativa, pintarBarras } from './nativo/nativo'
 import { HojaActual } from './hojas/HojaActual'
 import { Ahorros } from './pantallas/Ahorros'
 import { Ajustes } from './pantallas/Ajustes'
@@ -23,6 +24,7 @@ function Contenido() {
   // en Chrome reciente) y React intentaría ejecutarla como función de limpieza.
   useEffect(() => {
     window.scrollTo(0, 0)
+    pintarBarras()
   }, [pathname])
 
   return (
@@ -53,7 +55,8 @@ export function App() {
         <Datos>
           <div className="app">
             <Candado><Contenido /></Candado>
-            <AvisoVersion />
+            {/* El APK ya trae los archivos dentro: no usa service worker y se actualiza instalando otro APK. */}
+            {!esNativa && <AvisoVersion />}
           </div>
         </Datos>
       </BrowserRouter>

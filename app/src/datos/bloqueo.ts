@@ -1,4 +1,5 @@
 import { ErrorContable } from '../dominio/contabilidad'
+import { esNativa, hayHuellaNativa, pedirHuella } from '../nativo/nativo'
 import { guardarAjuste, leerAjuste } from './ajustes'
 import { aBase64, aleatorio, deBase64, resumirSecreto } from './cifrado'
 
@@ -37,6 +38,7 @@ export async function comprobarPin(pin: string): Promise<boolean> {
 }
 
 export async function hayHuella(): Promise<boolean> {
+  if (esNativa) return hayHuellaNativa()
   return !!window.PublicKeyCredential && (await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())
 }
 
@@ -44,6 +46,12 @@ export async function hayHuella(): Promise<boolean> {
 export async function registrarHuella(): Promise<void> {
   const b = await leerAjuste('bloqueo')
   if (!b) throw new ErrorContable('Primero crea un PIN.')
+  if (esNativa) {
+    // En el APK la comprueba Android; aquí solo se anota que está activada.
+    if (!(await pedirHuella('Confirma para activarla'))) throw new Error('huella cancelada')
+    await guardarAjuste('bloqueo', { ...b, huella: 'android' })
+    return
+  }
   const c = (await navigator.credentials.create({
     publicKey: {
       challenge: aleatorio(32),
@@ -60,6 +68,7 @@ export async function registrarHuella(): Promise<void> {
 export async function comprobarHuella(): Promise<boolean> {
   const b = await leerAjuste('bloqueo')
   if (!b?.huella) return false
+  if (esNativa) return pedirHuella('Desbloquea la app')
   try {
     const r = await navigator.credentials.get({
       publicKey: { challenge: aleatorio(32), allowCredentials: [{ type: 'public-key', id: deBase64(b.huella) }], userVerification: 'required', timeout: 60_000 },

@@ -11,6 +11,7 @@ import { ErrorContable } from '../dominio/contabilidad'
 import { aTexto, leerMonto } from '../dominio/dinero'
 import { fechaLarga, hoy } from '../dominio/fechas'
 import { CATEGORIAS_GASTO, CATEGORIAS_INGRESO, GENERAL, type Regla } from '../dominio/tipos'
+import { compartirArchivo, esNativa } from '../nativo/nativo'
 import { useApp } from '../estado/contexto'
 
 export function HojaLimite({ categoria: inicial }: { categoria?: string }) {
@@ -89,13 +90,17 @@ export function HojaGuardarCopia() {
   const [otra, setOtra] = useState('')
   const guardar = () => ejecutar(async () => {
     const contenido = await crearCopia(clave)
+    if (esNativa) {
+      await compartirArchivo(`finanzas-${hoy()}.json`, contenido)
+      return void (await guardarAjuste('ultimaCopia', new Date().toISOString()))
+    }
     const enlace = document.createElement('a')
     enlace.href = URL.createObjectURL(new Blob([contenido], { type: 'application/json' }))
     enlace.download = `finanzas-${hoy()}.json`
     enlace.click()
     setTimeout(() => URL.revokeObjectURL(enlace.href), 60_000)
     await guardarAjuste('ultimaCopia', new Date().toISOString())
-  }, 'Copia creada. Búscala en Descargas.')
+  }, esNativa ? 'Copia creada.' : 'Copia creada. Búscala en Descargas.')
   return (
     <Hoja titulo="Guardar copia" alCerrar={cerrar}>
       <Formulario boton="Crear copia cifrada" listo={clave.length >= 8} alEnviar={async () => (clave === otra ? guardar() : 'Las contraseñas no coinciden.')}>

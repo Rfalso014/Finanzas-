@@ -144,6 +144,8 @@ test('la copia cifrada se guarda y se restaura', async ({ page: p }) => {
   await p.getByLabel('Contraseña de la copia').fill('contraseña de prueba')
   await boton(p, 'Abrir copia').click()
   await boton(p, 'Reemplazar con la copia').click()
+  // Hay que esperar: salir de la página a mitad cancelaría la restauración (y dejaría los datos como estaban).
+  await expect(p.locator('.mensaje')).toContainText('Copia restaurada')
   await p.goto('/')
   await expect(disponible(p)).toHaveText('RD$7,000')
   expect(errores).toEqual([])

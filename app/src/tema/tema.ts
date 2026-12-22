@@ -1,3 +1,5 @@
+import { pintarBarras } from '../nativo/nativo'
+
 /** Lo que el usuario elige en Configuración. */
 export type PreferenciaTema = 'sistema' | 'claro' | 'oscuro'
 /** Lo que se pinta de verdad. */
@@ -23,6 +25,7 @@ export const preferenciaActual = () => leerPreferencia(localStorage.getItem(CLAV
 /** Escribe data-tema en <html>; el CSS hace el resto. */
 export function aplicarTema(): void {
   document.documentElement.dataset.tema = resolverTema(preferenciaActual(), consultaSistema().matches)
+  pintarBarras()
 }
 
 export function guardarPreferencia(preferencia: PreferenciaTema): void {

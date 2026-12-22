@@ -1,3 +1,4 @@
+import { esNativa } from '../nativo/nativo'
 import { useSyncExternalStore } from 'react'
 
 // Chrome ofrece este evento, pero TypeScript aún no lo conoce: describimos lo que usamos.
@@ -41,7 +42,7 @@ export function escucharInstalacion(): void {
 }
 
 export const estaInstalada = () =>
-  window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
+  esNativa || window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
 
 const suscribir = (avisar: () => void) => {
   oyentes.add(avisar)
