@@ -54,7 +54,7 @@ final class Avisos {
         String texto = (v.novedades + " Toca para descargarla.").trim();
         gestor.notify(ID, new NotificationCompat.Builder(c, CANAL)
             .setSmallIcon(R.drawable.ic_aviso)
-            .setColor(0xFF5B2AD0)
+            .setColor(0xFF0B6B49)
             .setContentTitle("Finanzas " + v.nombre + " está disponible")
             .setContentText(texto)
             .setStyle(new NotificationCompat.BigTextStyle().bigText(texto))

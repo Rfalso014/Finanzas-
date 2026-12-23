@@ -1,0 +1,9 @@
+.calendario { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 14px 6px 8px; border-radius: 26px; background: var(--superficie); text-align: center; }
+.calendario small { padding-bottom: 4px; color: var(--tenue); font-size: 0.8125rem; }
+.calendario button { height: 44px; padding: 0; display: grid; place-items: center; border: 0; background: none; font-size: 1rem; }
+.calendario span { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; }
+/* Lleno: falta pagar. Claro: ya se pagó. Subrayado: hoy. Con borde: el día elegido. */
+.pendiente span { background: var(--acento); color: var(--sobre-acento); font-weight: 600; }
+.pagado span { background: var(--suave); font-weight: 600; }
+.hoy { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.calendario [aria-pressed='true'] span { box-shadow: 0 0 0 2px var(--superficie), 0 0 0 4px var(--tinta); }

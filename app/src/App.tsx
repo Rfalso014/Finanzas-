@@ -16,7 +16,10 @@ import { Comparar } from './pantallas/Comparar'
 import { Deudas } from './pantallas/Deudas'
 import { Historial } from './pantallas/Historial'
 import { Ingresos } from './pantallas/Ingresos'
-import { Gastos, Inicio, Lista } from './pantallas/Inicio'
+import { Gastos, Lista } from './pantallas/Gastos'
+import { Buscar } from './pantallas/Buscar'
+import { Inicio } from './pantallas/Inicio'
+import { Mas } from './pantallas/Mas'
 import { Limites } from './pantallas/Limites'
 import { Pagos } from './pantallas/Pagos'
 import { AvisoVersion } from './pwa/AvisoVersion'
@@ -40,6 +43,8 @@ function Contenido() {
         <Route path="/" element={<Inicio />} />
         <Route path="/gastos" element={<Gastos />} />
         <Route path="/lista" element={<Lista />} />
+        <Route path="/buscar" element={<Buscar />} />
+        <Route path="/mas" element={<Mas />} />
         <Route path="/ingresos" element={<Ingresos />} />
         <Route path="/limites" element={<Limites />} />
         <Route path="/ahorros" element={<Ahorros />} />
@@ -59,7 +64,7 @@ function Contenido() {
   )
 }
 
-/** El color de cada sección sale de la primera palabra de la ruta. Ver data-seccion en tema.css. */
+/** data-seccion dice en qué pantalla estás: solo Inicio (vacío) lleva la portada verde. Ver tema.css. */
 function Marco({ children }: { children: ReactNode }) {
   return <div className="app" data-seccion={useLocation().pathname.split('/')[1]}>{children}</div>
 }

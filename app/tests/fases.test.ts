@@ -99,7 +99,7 @@ describe('fase 6: estadísticas', () => {
   it('compara los mismos días de los dos meses', () => {
     const c = comparar(datos, '2026-12', '2026-12-22')!
     expect(c.categorias.find((x) => x.nombre === 'Alimentación')).toEqual({ nombre: 'Alimentación', ahora: 435000, antes: 378300 })
-    expect(observar(datos, '2026-12', '2026-12-22', 'RD$')[0]!.titulo).toBe('Llevas un 15% más en alimentación que en noviembre.')
+    expect(observar(datos, '2026-12', '2026-12-22', 'RD$')[0]!.titulo).toBe('Llevas un 15% más en comida que en noviembre.')
   })
   it('no opina sin datos suficientes', () => {
     expect(observar([], '2026-12', '2026-12-22', 'RD$')).toEqual([])

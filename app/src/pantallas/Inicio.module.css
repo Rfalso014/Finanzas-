@@ -1,22 +1,17 @@
-.reparto { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; margin-top: 8px; }
-.parte { min-height: 54px; min-width: 0; padding: 0; display: flex; align-items: center; gap: 10px; border: 0; background: none; text-align: left; }
-.parte > i { width: 12px; height: 32px; flex: none; border-radius: 6px; }
-.parte span span { display: block; font-size: 0.875rem; line-height: 1.3; color: var(--tenue); }
-.parte b { font-size: 1.0625rem; line-height: 1.3; overflow-wrap: anywhere; }
+.dial { position: relative; display: block; width: 250px; height: 250px; margin: 4px auto 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: #d8f3e5; text-align: center; }
+.dial svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.dial circle:last-child { transition: stroke-dasharray 800ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.dial > span { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.dial strong { color: #fff; line-height: 1.2; letter-spacing: -0.03em; white-space: nowrap; }
+.dial i { display: flex; gap: 6px; margin-top: 12px; }
+.dial u { width: 8px; height: 8px; border-radius: 4px; background: #ffffff70; transition: width 250ms; }
+.dial .aqui { width: 22px; background: #b9f5d4; }
 
-.bento { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.bento button { padding: 14px 16px; border: 0; border-radius: 24px; text-align: left; font-size: 0.875rem; line-height: 1.4; overflow-wrap: anywhere; }
-.bento button > span:first-child { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 0.9375rem; font-weight: 700; }
-.pagos { grid-row: span 2; display: flex; flex-direction: column; background: #b3265f; color: #fff; }
-.pagos b:first-of-type { margin-top: auto; padding-top: 22px; font-size: 1.125rem; line-height: 1.25; }
-.pagos b:last-of-type { font-size: 1.6875rem; line-height: 1.2; font-weight: 800; letter-spacing: -0.03em; }
-.deudas { background: #cde8ee; color: #08495a; }
-.alcanza { background: #dcdafa; color: #302c96; }
-.ingresos { grid-column: span 2; background: #d2eee2; color: #07533f; }
-[data-tema='oscuro'] .pagos { background: #8f1e4c; }
-[data-tema='oscuro'] .deudas { background: #17434e; color: #bfeaf3; }
-[data-tema='oscuro'] .alcanza { background: #302e61; color: #d6d4ff; }
-[data-tema='oscuro'] .ingresos { background: #174335; color: #b5ecd7; }
+.busca { width: 100%; height: 56px; padding: 0 18px; display: flex; align-items: center; gap: 12px; border: 0; border-radius: 28px; background: #fff; color: #4c5d55; text-align: left; }
 
-.categoria { width: 100%; min-height: 54px; padding: 0 10px; display: flex; align-items: center; gap: 12px; border: 0; border-radius: 16px; background: none; text-align: left; }
-.categoria[aria-pressed='true'] { background: var(--suelo); }
+.semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); height: 134px; }
+.semana button { min-width: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 7px; border: 0; background: none; color: var(--tenue); font-size: 0.875rem; }
+.semana i { width: 28px; max-width: 80%; border-radius: 12px; background: var(--suave); transition: background 200ms; }
+.semana [aria-pressed='true'] { color: var(--tinta); font-weight: 600; }
+.semana [aria-pressed='true'] i { background: var(--acento); }
+.linea { padding: 12px 16px; border-radius: 18px; background: var(--superficie); text-align: center; overflow-wrap: anywhere; }

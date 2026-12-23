@@ -28,7 +28,7 @@ export function TarjetaVersion() {
   }
 
   return (
-    <section className="tarjeta">
+    <section>
       <h2>Actualizaciones</h2>
       <p className="tenue" role="status" style={{ margin: '6px 0 14px' }}>{estado || `Tienes la versión ${version}. Te avisaremos cuando haya otra.`}</p>
       <div className="fila-botones">

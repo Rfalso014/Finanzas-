@@ -2,7 +2,7 @@ import { resumir, vivos } from './contabilidad'
 import { formatear, porcentaje, type Centavos } from './dinero'
 import { diaDe, diaEnMes, finDeMes, mesDe, nombreMes, sumarMeses, type Fecha, type Mes } from './fechas'
 import { gastadoEn } from './presupuestos'
-import type { Movimiento } from './tipos'
+import { nombreCategoria, type Movimiento } from './tipos'
 
 export interface Parte { nombre: string; monto: Centavos }
 
@@ -93,7 +93,7 @@ export function observar(ms: Movimiento[], mes: Mes, hoy: Fecha, simbolo: string
       const p = porcentaje(Math.abs(mayor.ahora - mayor.antes), mayor.antes)
       const dias = c.hastaDia ? `, ambos del 1 al ${c.hastaDia}` : ''
       lista.push({
-        titulo: `${enCurso ? 'Llevas' : 'Gastaste'} un ${p}% ${mayor.ahora > mayor.antes ? 'más' : 'menos'} en ${mayor.nombre.toLowerCase()} que en ${nombreMes(c.mesAnterior)}.`,
+        titulo: `${enCurso ? 'Llevas' : 'Gastaste'} un ${p}% ${mayor.ahora > mayor.antes ? 'más' : 'menos'} en ${nombreCategoria(mayor.nombre).toLowerCase()} que en ${nombreMes(c.mesAnterior)}.`,
         prueba: `${$(mayor.ahora)} contra ${$(mayor.antes)}${dias}.`,
       })
     }
@@ -103,7 +103,7 @@ export function observar(ms: Movimiento[], mes: Mes, hoy: Fecha, simbolo: string
   const [primera, segunda] = categorias
   // Con una sola categoría, o con empate, no hay "mayor" que destacar.
   if (primera && segunda && primera.monto > segunda.monto) {
-    lista.push({ titulo: `Tu mayor gasto es ${primera.nombre.toLowerCase()}.`, prueba: `${$(primera.monto)}, el ${porcentaje(primera.monto, r.gastos)}% de lo gastado.` })
+    lista.push({ titulo: `Tu mayor gasto es ${nombreCategoria(primera.nombre).toLowerCase()}.`, prueba: `${$(primera.monto)}, el ${porcentaje(primera.monto, r.gastos)}% de lo gastado.` })
   }
 
   if (r.ingresos > 0 && r.ahorro > 0) {

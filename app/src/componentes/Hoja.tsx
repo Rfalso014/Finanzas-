@@ -4,6 +4,8 @@ import { Icono } from './Icono'
 
 interface Props {
   titulo: string
+  /** Reemplaza al título visible. El título se sigue leyendo en voz alta. */
+  cabeza?: ReactNode
   alCerrar: () => void
   children: ReactNode
 }
@@ -12,7 +14,7 @@ interface Props {
  * Panel que sube desde abajo. Usa <dialog>, que ya resuelve lo difícil:
  * bloquea el fondo, encierra el foco y se cierra con Escape o con el gesto atrás de Android.
  */
-export function Hoja({ titulo, alCerrar, children }: Props) {
+export function Hoja({ titulo, cabeza, alCerrar, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const idTitulo = useId()
 
@@ -25,7 +27,8 @@ export function Hoja({ titulo, alCerrar, children }: Props) {
     <dialog
       ref={ref}
       className={css.hoja}
-      aria-labelledby={idTitulo}
+      aria-label={cabeza ? titulo : undefined}
+      aria-labelledby={cabeza ? undefined : idTitulo}
       onClose={alCerrar}
       // Un toque en el fondo oscuro llega al propio <dialog>, no a su contenido.
       onClick={(e) => {
@@ -35,7 +38,7 @@ export function Hoja({ titulo, alCerrar, children }: Props) {
       }}
     >
       <div className={css.titulo}>
-        <h2 id={idTitulo}>{titulo}</h2>
+        {cabeza ?? <h2 id={idTitulo}>{titulo}</h2>}
         <button type="button" className="boton-icono" aria-label="Cerrar" onClick={alCerrar}>
           <Icono nombre="cerrar" />
         </button>

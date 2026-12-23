@@ -1,6 +1,6 @@
 import type { Centavos } from './dinero'
 import { mesDe, type Mes } from './fechas'
-import { GENERAL, type Movimiento, type Presupuesto } from './tipos'
+import { GENERAL, nombreCategoria, type Movimiento, type Presupuesto } from './tipos'
 
 export interface EstadoPresupuesto {
   categoria: string
@@ -30,3 +30,26 @@ export function estadoPresupuestos(presupuestos: Presupuesto[], movimientos: Mov
 
 /** Porcentajes de aviso que este presupuesto ya alcanzó. */
 export const alcanzados = (e: EstadoPresupuesto, umbrales: number[]) => umbrales.filter((u) => e.usado >= u).sort((a, b) => b - a)
+
+/** Cómo va un límite: te pasaste, falta poco o vas bien. "Falta poco" empieza en tu primer porcentaje de aviso. */
+export type Nivel = 'mal' | 'ojo' | 'bien'
+export const nivelDe = (e: EstadoPresupuesto, umbrales: number[]): Nivel =>
+  e.restante < 0 ? 'mal' : e.restante === 0 || alcanzados(e, umbrales).length ? 'ojo' : 'bien'
+
+export const textoNivel = (e: EstadoPresupuesto, umbrales: number[]): string =>
+  e.restante < 0 ? 'Te pasaste' : e.restante === 0 ? 'Llegaste al límite' : nivelDe(e, umbrales) === 'ojo' ? 'Queda poco' : e.gastado ? 'Vas bien' : 'Sin gastos'
+
+const unir = (nombres: string[]) => nombres.join(' y ')
+
+/** Todos los límites en una frase. Sin límites no hay nada que decir: devuelve null. */
+export function fraseDeLimites(estados: EstadoPresupuesto[], umbrales: number[], pasado = false): { texto: string; nivel: Nivel } | null {
+  if (!estados.length) return null
+  const con = (n: Nivel) => estados.filter((e) => nivelDe(e, umbrales) === n)
+  const mal = con('mal')
+  const general = mal.find((e) => e.categoria === GENERAL)
+  const nombres = mal.filter((e) => e !== general).map((e) => nombreCategoria(e.categoria))
+  if (general) return { texto: 'Te pasaste de tu límite del mes', nivel: 'mal' }
+  if (nombres.length > 2) return { texto: `Te pasaste en ${nombres.length} categorías`, nivel: 'mal' }
+  if (nombres.length) return { texto: `${pasado ? 'Todo bien' : 'Vas bien'}, menos en ${unir(nombres)}`, nivel: 'ojo' }
+  return { texto: pasado ? 'Cumpliste todos tus límites' : 'Vas bien en todo', nivel: 'bien' }
+}

@@ -9,12 +9,12 @@ import { formatear } from '../dominio/dinero'
 import type { Factura } from '../dominio/factura'
 import { hoy as fechaHoy, mesDe, type Fecha, type Mes } from '../dominio/fechas'
 import { puedesGastar } from '../dominio/plan'
-import { PRINCIPAL, type Deuda, type Esperado, type Meta, type Movimiento, type PagoFijo, type Presupuesto, type Regla } from '../dominio/tipos'
+import { nombreCategoria, PRINCIPAL, type Deuda, type Esperado, type Meta, type Movimiento, type PagoFijo, type Presupuesto, type Regla } from '../dominio/tipos'
 
 /** Qué panel está abierto y con qué datos. */
 export type HojaAbierta =
   | { tipo: 'agregar'; clase?: 'gasto' | 'ingreso' | 'ahorro'; monto?: string; categoria?: string; metaId?: string; sacar?: boolean }
-  | { tipo: 'movimiento'; clase: 'gasto' | 'ingreso'; editar?: Movimiento; inicial?: { monto: string; categoria: string; metodo?: string } }
+  | { tipo: 'movimiento'; clase: 'gasto' | 'ingreso'; editar?: Movimiento; inicial?: { monto: string; categoria: string; metodo?: string; descripcion?: string; fecha?: Fecha } }
   | { tipo: 'detalle'; id: string }
   | { tipo: 'esperado'; id: string }
   | { tipo: 'regla'; regla: Regla }
@@ -47,7 +47,7 @@ interface Contexto {
   ajustes: Ajustes
   hoy: Fecha
   mes: Mes
-  /** Mes que se está mirando en Resumen, Gastos, Lista y Límites. */
+  /** Mes que se está mirando en Gastos y Lista. */
   mesVisto: Mes
   verMes: (m: Mes) => void
   disponible: number
@@ -129,7 +129,7 @@ export function Datos({ children }: { children: ReactNode }) {
         try {
           const resultado = await tarea()
           const alertas = await revisarAlertas()
-          const extra = alertas.map((a) => (a.restante < 0 ? ` Pasaste el límite de ${a.categoria}.` : ` ${a.categoria} llegó al ${a.umbral}% del límite.`)).join('')
+          const extra = alertas.map((a) => (a.restante < 0 ? ` Pasaste el límite de ${nombreCategoria(a.categoria)}.` : ` ${nombreCategoria(a.categoria)} llegó al ${a.umbral}% del límite.`)).join('')
           setHoja(null)
           setMensaje({ texto: texto + extra, ...(deshacer && { deshacer: () => deshacer(resultado) }) })
           return null

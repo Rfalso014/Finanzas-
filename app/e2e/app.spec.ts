@@ -10,6 +10,10 @@ const foto = async (p: Page, nombre: string) => { if (FOTOS) { await p.waitForTi
 const boton = (p: Page, nombre: string | RegExp) => p.getByRole('button', { name: nombre, exact: typeof nombre === 'string' })
 const disponible = (p: Page) => p.locator('[data-cifra]')
 
+// En Inicio el dial puede mostrar el día o el mes. Las cuentas se comprueban con el mes, que no depende de la fecha.
+test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('inicio-ver', 'mes')))
+const irA = (p: Page, nombre: 'Inicio' | 'Gastos' | 'Ahorros' | 'Más') => p.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: nombre }).click()
+
 /** Cualquier error de JavaScript hace fallar la prueba. */
 function vigilar(p: Page) {
   const errores: string[] = []
@@ -32,14 +36,13 @@ async function abrirEscaner(p: Page) {
   await boton(p, 'Agregar').click()
   await boton(p, 'Escanear factura').click()
 }
-async function gasto(p: Page, monto: string, nombre: string, categoria = 'Alimentación') {
+async function gasto(p: Page, monto: string, nombre: string, categoria = 'Comida') {
   await boton(p, 'Agregar').click()
   const d = p.getByRole('dialog')
   await teclear(p, monto)
-  await elegir(p, categoria)
-  await boton(p, 'Más detalles').click()
-  await d.getByLabel('Descripción').fill(nombre)
-  await boton(p, 'Guardar gasto').click()
+  await boton(p, 'Nombre y fecha').click()
+  await d.getByLabel('Nombre').fill(nombre)
+  await elegir(p, categoria) // tocar la categoría guarda
   await expect(d).toBeHidden()
 }
 /** Ni desplazamiento lateral ni botones que se salgan o sean difíciles de tocar. */
@@ -54,7 +57,7 @@ async function revisarAncho(p: Page, donde: string) {
   })
   expect(mal, donde).toEqual({ fuera: 0, botones: [] })
 }
-const RUTAS = ['/', '/gastos', '/lista', '/limites', '/ahorros', '/comparar', '/pagos', '/deudas', '/alcanza', '/ingresos', '/ajustes', '/historial']
+const RUTAS = ['/', '/mas', '/buscar', '/gastos', '/lista', '/limites', '/ahorros', '/comparar', '/pagos', '/deudas', '/alcanza', '/ingresos', '/ajustes', '/historial']
 
 test('registrar, editar, deshacer, límites, metas e ingresos cuadran', async ({ page: p }) => {
   const errores = vigilar(p)
@@ -62,14 +65,15 @@ test('registrar, editar, deshacer, límites, metas e ingresos cuadran', async ({
   await expect(disponible(p)).toHaveText('RD$20,000')
 
   // Límite y aviso
-  await p.getByRole('link', { name: 'Límites' }).click()
+  await irA(p, 'Más')
+  await boton(p, /^Límites/).click()
   await boton(p, 'Agregar límite').click()
   await p.getByLabel('Se aplica a').selectOption('Alimentación')
   await p.getByRole('dialog').getByPlaceholder('0').fill('5000')
   await boton(p, 'Guardar límite').click()
-  await p.getByRole('link', { name: 'Resumen' }).first().click()
+  await irA(p, 'Inicio')
   await gasto(p, '4350.5', 'Supermercado')
-  await expect(p.locator('.mensaje')).toContainText('Alimentación llegó al 85% del límite.')
+  await expect(p.locator('.mensaje')).toContainText('Comida llegó al 85% del límite.')
   await expect(disponible(p)).toHaveText('RD$15,649.50')
 
   // Deshacer y volver a registrar
@@ -94,19 +98,20 @@ test('registrar, editar, deshacer, límites, metas e ingresos cuadran', async ({
   await expect(disponible(p)).toHaveText('RD$18,500')
 
   // Meta: ahorrar no es gastar
-  await p.getByRole('link', { name: 'Ahorros' }).click()
-  await boton(p, 'Nueva meta').click()
+  await irA(p, 'Ahorros')
+  await boton(p, 'Crear una meta').click()
   await p.getByLabel('Nombre de la meta').fill('Teléfono nuevo')
   await p.getByRole('dialog').getByPlaceholder('0').fill('10000')
   await boton(p, 'Crear meta').click()
   await boton(p, 'Guardar en Teléfono nuevo').click()
   await teclear(p, '2437')
-  await boton(p, 'Guardar RD$2,437').click()
+  await elegir(p, 'Guardar en Teléfono nuevo')
+  await expect(p.getByRole('dialog')).toBeHidden()
   await boton(p, 'Guardar en Teléfono nuevo').click()
   await teclear(p, '63')
   await foto(p, 'agregar-ahorro')
-  await boton(p, 'Guardar RD$63').click()
-  await expect(p.getByText('25%')).toBeVisible()
+  await elegir(p, 'Guardar en Teléfono nuevo')
+  await expect(p.getByRole('region', { name: 'Teléfono nuevo' })).toContainText('TienesRD$2,500FaltanRD$7,500')
   await foto(p, 'ahorros')
 
   // Ingreso futuro: no suma hasta confirmarlo
@@ -116,15 +121,15 @@ test('registrar, editar, deshacer, límites, metas e ingresos cuadran', async ({
   await p.getByLabel('Frecuencia').selectOption('Quincenal')
   await p.getByLabel('Primer pago').fill(sumarDias(hoy(), 1))
   await boton(p, 'Guardar ingreso').click()
-  await p.getByRole('link', { name: 'Resumen' }).first().click()
+  await irA(p, 'Inicio')
   await expect(disponible(p)).toHaveText('RD$16,000')
   await p.goto('/ingresos')
   await foto(p, 'ingresos')
-  await boton(p, 'Ya lo recibí').first().click()
-  await p.getByRole('link', { name: 'Resumen' }).first().click()
+  await boton(p, /^Ya recibí/).first().click()
+  await irA(p, 'Inicio')
   await expect(disponible(p)).toHaveText('RD$48,000')
-  await expect(p.getByRole('heading', { name: 'A dónde van tus RD$52,000' })).toBeVisible()
-  await p.getByRole('link', { name: 'Gastos' }).click()
+  await irA(p, 'Gastos')
+  await boton(p, /^Balance del mes/).click()
   await expect(p.getByText('Dinero disponible').locator('..')).toContainText('RD$48,000')
   await p.goto('/historial'); await foto(p, 'historial')
   await expect(p.getByText('Monto: de RD$1,000 a RD$1,500')).toBeVisible()
@@ -142,6 +147,7 @@ test('pagos fijos, deudas y ¿me alcanza? cambian lo que puedes gastar', async (
   await saldo(p, '10000')
 
   // Un pago fijo se reserva antes de pagarlo
+  await irA(p, 'Más')
   await boton(p, /^Pagos fijos/).click()
   const crear = async (nombre: string, monto: string, dia: string) => {
     await boton(p, 'Agregar pago fijo').click()
@@ -156,18 +162,22 @@ test('pagos fijos, deudas y ¿me alcanza? cambian lo que puedes gastar', async (
   await crear('Internet', '1800', '26')
   await crear('Alquiler', '5000', '1')
   await expect(disponible(p)).toHaveText('RD$1,800')
-  await expect(p.getByText('Vence en 4 días', { exact: true })).toBeVisible()
+  await expect(p.getByText('Internet vence en 4 días', { exact: true })).toBeVisible()
   await expect(p.getByText('Empieza en enero, día 1')).toBeVisible()
   await boton(p, /^Día 26, Internet/).click()
   await expect(p.getByRole('heading', { name: 'Día 26' })).toBeVisible()
   await expect(boton(p, 'Editar Alquiler')).toHaveCount(0)
   await boton(p, 'Ver todos').click()
-  await boton(p, 'Volver al resumen').click()
+  await boton(p, 'Volver').click()
+  await expect(p.getByRole('heading', { name: 'Más' })).toBeVisible()
+  await irA(p, 'Inicio')
   await expect(disponible(p)).toHaveText('RD$8,200')
-  await expect(p.getByText('RD$820 al día')).toBeVisible()
+  await boton(p, /^Te quedan este mes/).click()
+  await expect(p.getByText('Hoy puedes gastar')).toBeVisible()
+  await expect(disponible(p)).toHaveText('RD$820')
   await p.goto('/pagos')
   await boton(p, 'Marcar Internet como pagado').click()
-  await expect(disponible(p)).toHaveText('RD$0')
+  await expect(p.getByText('No falta ningún pago este mes')).toBeVisible()
   await boton(p, 'Deshacer').click()
   await expect(disponible(p)).toHaveText('RD$1,800')
   await boton(p, 'Marcar Internet como pagado').click()
@@ -188,7 +198,7 @@ test('pagos fijos, deudas y ¿me alcanza? cambian lo que puedes gastar', async (
   await expect(boton(p, 'Guardar abono')).toBeDisabled()
   await p.getByRole('dialog').getByPlaceholder('0').fill('375')
   await boton(p, 'Guardar abono').click()
-  await expect(p.getByText('Pagado RD$375 de RD$1,500')).toBeVisible()
+  await expect(p.getByRole('region', { name: 'Carlos' })).toContainText('AbonadoRD$375FaltaRD$1,125')
   await boton(p, 'Me pagó todo, Carlos').click()
   await expect(p.getByText('Deuda saldada')).toBeVisible()
   await boton(p, 'Deshacer').click()
@@ -197,25 +207,25 @@ test('pagos fijos, deudas y ¿me alcanza? cambian lo que puedes gastar', async (
   await p.goto('/')
   await expect(disponible(p)).toHaveText('RD$7,075')
   await p.goto('/ingresos')
-  await expect(disponible(p)).toHaveText('RD$0')
+  await expect(p.getByText('No hay ingresos')).toBeVisible()
 
   // ¿Me alcanza?
   await p.goto('/alcanza')
   await teclear(p, '8000')
-  await expect(p.getByText('No te alcanza este mes')).toBeVisible()
+  await expect(p.getByText('Este mes no')).toBeVisible()
   await expect(p.getByText('Te faltarían RD$925.')).toBeVisible()
   await expect(boton(p, 'Comprarlo')).toHaveCount(0)
   for (let i = 0; i < 4; i++) await boton(p, 'Borrar').click()
   await teclear(p, '250')
   await expect(p.getByText('Sí, te alcanza')).toBeVisible()
   await boton(p, 'Ahorrar para esto').click()
-  await expect(p.getByLabel('Nombre de la meta')).toHaveValue('Compra de alimentación')
+  await expect(p.getByLabel('Nombre de la meta')).toHaveValue('Compra de comida')
   await boton(p, 'Cerrar').click()
   await boton(p, 'Comprarlo').click()
-  await expect(p.locator('[data-monto]')).toHaveText('RD$250')
+  await expect(p.getByRole('dialog').locator('[data-monto]')).toHaveText('RD$250')
   await elegir(p, 'Transferencia')
-  await boton(p, 'Guardar gasto').click()
-  await expect(p.locator('.mensaje')).toContainText('Gasto de RD$250 guardado')
+  await elegir(p, 'Comida')
+  await expect(p.locator('.mensaje')).toContainText('RD$250 en Comida')
   await p.goto('/')
   await expect(disponible(p)).toHaveText('RD$6,825')
   await boton(p, 'Agregar').click()
@@ -236,18 +246,20 @@ test('ahorrar respeta lo disponible y celebra la meta cumplida', async ({ page: 
   await elegir(p, 'Ahorro')
   await teclear(p, '950')
   await expect(p.getByText('Solo tienes RD$900 disponibles')).toBeVisible()
-  await expect(boton(p, 'Guardar RD$950')).toBeDisabled()
+  await elegir(p, 'Zapatos')
+  await expect(p.getByRole('alert')).toContainText('Solo tienes RD$900 disponibles') // no guarda de más
   await boton(p, 'Borrar').click()
-  await boton(p, 'Guardar RD$95').click()
+  await elegir(p, 'Zapatos')
+  await expect(p.locator('.mensaje')).toContainText('Guardaste RD$95 en Zapatos')
   await boton(p, 'Agregar').click()
   await elegir(p, 'Ingreso')
   await teclear(p, '500')
-  await boton(p, 'Guardar ingreso').click()
-  await boton(p, 'Agregar').click()
-  await elegir(p, 'Ahorro')
+  await elegir(p, 'Sueldo')
+  await irA(p, 'Ahorros')
+  await boton(p, 'Guardar en Zapatos').click()
   await p.keyboard.type('999') // un teclado físico también sirve
   await expect(p.getByText('Solo faltan RD$905: guardarás eso')).toBeVisible()
-  await boton(p, 'Guardar RD$905').click()
+  await elegir(p, 'Guardar en Zapatos')
   await expect(p.getByRole('dialog', { name: '¡Meta cumplida!' })).toBeVisible()
   await foto(p, 'fiesta')
   await boton(p, 'Seguir').click()
@@ -256,7 +268,7 @@ test('ahorrar respeta lo disponible y celebra la meta cumplida', async ({ page: 
   await expect(boton(p, 'Guardar en Zapatos')).toHaveCount(0)
   await boton(p, 'Sacar de Zapatos').click()
   await teclear(p, '100')
-  await boton(p, 'Sacar RD$100').click()
+  await elegir(p, 'Sacar de Zapatos')
   await expect(p.locator('.mensaje')).toContainText('Sacaste RD$100')
   await p.goto('/')
   await expect(disponible(p)).toHaveText('RD$500')
@@ -303,11 +315,13 @@ for (const tema of ['claro', 'oscuro']) {
     await p.addInitScript((t) => { localStorage.setItem('tema', t); localStorage.setItem('instalar-despues', 'si') }, tema)
     await conDatos(p)
     await expect(disponible(p)).not.toHaveText('RD$0')
-    // Las partes de la barra suman exactamente lo que dice el título.
-    const partes = await p.locator('section').filter({ hasText: 'A dónde van tus' }).innerText()
-    const [total, ...resto] = [...partes.matchAll(/RD\$([\d,]+)/g)].map((x) => Number(x[1]!.replaceAll(',', '')))
-    expect(resto).toHaveLength(4)
-    expect(resto.reduce((a, b) => a + b, 0)).toBe(total)
+    // El balance del mes cuadra: lo que había, más lo que entró, menos lo que salió, es lo que queda.
+    await irA(p, 'Gastos')
+    await boton(p, /^Balance del mes/).click()
+    const n = (await p.getByRole('region', { name: 'Balance del mes' }).locator('.dato').allInnerTexts()).map((x) => Number((x.includes('−') ? '-' : '') + x.match(/RD\$([\d,.]+)/)![1]!.replaceAll(',', '')))
+    expect(n).toHaveLength(8)
+    expect(n.slice(0, 5).reduce((a, b) => a + b, 0)).toBe(n[5])
+    expect(n[5]! + n[6]!).toBe(n[7])
     for (const ruta of RUTAS) {
       await p.goto(ruta)
       await p.locator('main').waitFor()
@@ -316,7 +330,7 @@ for (const tema of ['claro', 'oscuro']) {
       await revisarAncho(p, ruta)
     }
     await p.goto('/'); await boton(p, 'Agregar').click(); await foto(p, `${tema}-agregar`)
-    await boton(p, 'Más detalles').click(); await foto(p, `${tema}-detalles`)
+    await boton(p, 'Nombre y fecha').click(); await foto(p, `${tema}-nombre`); await boton(p, 'Más opciones').click(); await foto(p, `${tema}-detalles`)
     await p.goto('/pagos'); await boton(p, 'Editar Internet').click(); await foto(p, `${tema}-pago`)
     await p.goto('/deudas'); await boton(p, 'Alguien me debe').click(); await foto(p, `${tema}-deuda`)
     await p.goto('/alcanza'); await teclear(p, '2500'); await foto(p, `${tema}-alcanza-si`)
@@ -324,25 +338,62 @@ for (const tema of ['claro', 'oscuro']) {
     // Comparar: mismo día contra mes completo
     await p.goto('/comparar')
     await expect(disponible(p)).toHaveText('RD$700') // 25,600 contra 24,900 hasta el día 22
-    await boton(p, 'Mes completo').click()
+    await boton(p, 'Ver mes completo').click()
     await expect(disponible(p)).toHaveText('RD$1,350')
     await boton(p, 'Octubre').click()
     await expect(p.getByText('más que en octubre')).toBeVisible()
 
-    // Otro mes, y "Resumen" siempre vuelve al actual
-    await p.goto('/')
+    // Otro mes, y la barra siempre vuelve al actual
+    await irA(p, 'Gastos')
     await boton(p, 'Mes anterior').click()
-    await expect(p.getByText('Quedó sin gastar')).toBeVisible()
+    await expect(p.getByText('noviembre', { exact: true })).toBeVisible()
+    await boton(p, /^Comida/).last().click()
+    await expect(p.getByRole('region', { name: 'Comida' })).toContainText('SobraronRD$100')
     await p.getByRole('link', { name: 'Lista' }).click()
     await expect(p.getByText('Concierto')).toBeVisible()
-    await p.getByRole('link', { name: 'Resumen' }).last().click()
-    await expect(p.getByText('Puedes gastar').first()).toBeVisible()
+    await irA(p, 'Gastos')
+    await expect(p.getByText('diciembre', { exact: true })).toBeVisible()
     await p.getByRole('link', { name: 'Lista' }).click()
     await boton(p, 'Transporte').click()
     await expect(disponible(p)).toHaveText('RD$2,800')
     expect(errores).toEqual([])
   })
 }
+
+test('tocar la categoría guarda, el buscador responde y el tema cambia', async ({ page: p }) => {
+  const errores = vigilar(p)
+  await conDatos(p)
+  await boton(p, 'Agregar').click()
+  await elegir(p, 'Comida')
+  await expect(p.getByRole('alert')).toHaveText('Primero escribe el monto') // sin monto no se guarda nada
+  await teclear(p, '125.5')
+  await elegir(p, 'Efectivo')
+  await elegir(p, 'Tecnología')
+  await expect(p.locator('.mensaje')).toContainText('RD$125.50 en Tecnología')
+
+  // Corregir la categoría desde el detalle
+  await boton(p, /^Tecnología/).click()
+  await expect(p.getByRole('dialog')).toContainText('Hoy, efectivo')
+  await elegir(p, 'Casa')
+  await expect(p.locator('.mensaje')).toContainText('Ahora está en Casa')
+  await expect(boton(p, /^Casa/)).toContainText('RD$125.50')
+
+  await boton(p, 'Busca o pregunta algo').click()
+  await expect(p.getByRole('searchbox')).toBeFocused()
+  await boton(p, '¿Cuánto gasté en comida?').click()
+  await expect(p.locator('.respuesta')).toHaveText('En Comida gastaste este mesRD$6,350Te quedan RD$1,650 de tu límite.')
+  await foto(p, 'buscar-respuesta')
+  await p.getByRole('searchbox').fill('unicornio')
+  await expect(p.getByText('No encontré nada con eso')).toBeVisible()
+  await boton(p, 'Volver').click()
+
+  await boton(p, 'Cambiar a modo oscuro').click()
+  await expect(p.locator('html')).toHaveAttribute('data-tema', 'oscuro')
+  await p.reload()
+  await boton(p, 'Cambiar a modo claro').click()
+  await expect(p.locator('html')).toHaveAttribute('data-tema', 'claro')
+  expect(errores).toEqual([])
+})
 
 test('la copia cifrada se guarda y se restaura', async ({ page: p }) => {
   const errores = vigilar(p)
@@ -400,7 +451,7 @@ test('funciona sin conexión y conserva los datos', async ({ page: p, context })
   await p.reload()
   await context.setOffline(true)
   await p.goto('/ahorros')
-  await expect(p.getByRole('heading', { name: 'Ahorros' })).toBeVisible()
+  await expect(p.getByRole('heading', { name: 'Mis ahorros' })).toBeVisible()
   await p.goto('/')
   await gasto(p, '100', 'Sin Internet')
   await p.reload()

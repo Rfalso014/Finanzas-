@@ -7,7 +7,7 @@ import { sugerirCategoria } from '../dominio/clasificar'
 import type { Factura } from '../dominio/factura'
 import { fechaLarga, mesDe } from '../dominio/fechas'
 import { gastadoEn } from '../dominio/presupuestos'
-import { CATEGORIAS_GASTO, METODOS } from '../dominio/tipos'
+import { CATEGORIAS_GASTO, METODOS, nombreCategoria } from '../dominio/tipos'
 import { useApp } from '../estado/contexto'
 
 /** Recién guardada, la factura tarda un instante en llegar a la pantalla: se espera a tenerla. */
@@ -25,11 +25,11 @@ function Revision({ f }: { f: Factura }) {
   const [metodo, setMetodo] = useState<string>('Tarjeta')
 
   const gastos = agruparLineas(f, modo === 'uno' ? f.lineas.map(() => unica) : categorias)
-  const opciones = CATEGORIAS_GASTO.map((c) => <option key={c}>{c}</option>)
+  const opciones = CATEGORIAS_GASTO.map((c) => <option key={c} value={c}>{nombreCategoria(c)}</option>)
   const pasados = gastos.flatMap((g) => {
     const limite = presupuestos.find((p) => p.categoria === g.categoria)?.limite
     const exceso = limite ? gastadoEn(movimientos, mesDe(f.fecha), g.categoria) + g.monto - limite : 0
-    return exceso > 0 ? [`Con esta factura pasas el límite de ${g.categoria} por ${$real(exceso)}.`] : []
+    return exceso > 0 ? [`Con esta factura pasas el límite de ${nombreCategoria(g.categoria)} por ${$real(exceso)}.`] : []
   })
   const extranjera = f.moneda !== 'DOP'
 
@@ -63,7 +63,7 @@ function Revision({ f }: { f: Factura }) {
           </div>
         )}
         <div><span className="rotulo">Método de pago</span><Chips nombre="Método de pago" opciones={METODOS} activos={[metodo as never]} alElegir={setMetodo} /></div>
-        <p className="pista">{pasados.join(' ') || gastos.map((g) => `${g.categoria}: ${$real(g.monto)}`).join('. ') + '.'}</p>
+        <p className="pista">{pasados.join(' ') || gastos.map((g) => `${nombreCategoria(g.categoria)}: ${$real(g.monto)}`).join('. ') + '.'}</p>
         {f.estado === 'pendiente' && <button type="button" className="boton-texto" onClick={() => void ejecutar(() => descartarFactura(id), 'Factura descartada.')}>Descartar factura</button>}
       </Formulario>
     </Hoja>

@@ -1,5 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useApp } from '../estado/contexto'
+import { disco } from './colores'
+import { Icono, type NombreIcono } from './Icono'
 
 export function Chips<T extends string | number>({ opciones, activos, alElegir, texto = String, deslizable = false, nombre }: {
   opciones: readonly T[]; activos: readonly T[]; alElegir: (v: T) => void; texto?: (v: T) => string; deslizable?: boolean; nombre: string
@@ -59,15 +61,49 @@ export function Interruptor({ nombre, detalle, activo, alCambiar }: { nombre: st
   )
 }
 
-export function Progreso({ valor, color, alto = 14 }: { valor: number; color: string; alto?: number }) {
+export function Progreso({ valor, color, alto = 12 }: { valor: number; color: string; alto?: number }) {
   return <div className="progreso" aria-hidden="true" style={{ height: alto, borderRadius: alto }}><span className="crecer" style={{ width: `${Math.max(0, Math.min(100, valor))}%`, borderRadius: alto, background: color }} /></div>
 }
 
-/** Interruptor de dos o tres opciones, del color de la sección. */
-export function Segmentos<T extends string>({ opciones, activo, alElegir, nombre, fijo = false }: { opciones: readonly (readonly [T, string])[]; activo: T; alElegir: (v: T) => void; nombre: string; fijo?: boolean }) {
+/** Elegir una de dos o tres opciones. */
+export function Segmentos<T extends string>({ opciones, activo, alElegir, nombre }: { opciones: readonly (readonly [T, string])[]; activo: T; alElegir: (v: T) => void; nombre: string  }) {
   return (
-    <div className="segmentos" role="group" aria-label={nombre} style={fijo ? { background: 'var(--pista)' } : undefined}>
+    <div className="segmentos" role="group" aria-label={nombre}>
       {opciones.map(([v, texto]) => <button key={v} type="button" aria-pressed={v === activo} className={v === activo ? 'activo' : ''} onClick={() => alElegir(v)}>{texto}</button>)}
     </div>
   )
+}
+
+/** Fila con icono que lleva a otra pantalla. El texto dice cómo va eso, sin cifras si se puede. */
+export function Ir({ icono, color, titulo, texto, clase = '', alTocar }: { icono: NombreIcono; color: string; titulo: string; texto: string; clase?: string; alTocar: () => void }) {
+  return (
+    <button type="button" className="fila" onClick={alTocar}>
+      <Insignia icono={icono} color={color} />
+      <span className="crece"><b>{titulo}</b><span className={`tenue ${clase}`}>{texto}</span></span>
+      <span className="flecha"><Icono nombre="seguir" tamano={20} /></span>
+    </button>
+  )
+}
+
+export function Insignia({ icono, color }: { icono: NombreIcono; color: string }) {
+  return <span className="insignia" style={disco(color)}><Icono nombre={icono} /></span>
+}
+
+/** Fila que se abre al tocarla y enseña los detalles. */
+export function Desplegable({ inicio, titulo, texto, clase = '', abierto, alTocar, children }: { inicio: ReactNode; titulo: string; texto: string; clase?: string; abierto: boolean; alTocar: () => void; children: ReactNode }) {
+  return (
+    <section className="caja" aria-label={titulo}>
+      <button type="button" className="fila" aria-expanded={abierto} onClick={alTocar}>
+        {inicio}
+        <span className="crece"><b>{titulo}</b><span className={`tenue ${clase}`}>{texto}</span></span>
+        <span className="flecha"><Icono nombre="seguir" tamano={20} /></span>
+      </button>
+      {abierto && <div className="dentro">{children}</div>}
+    </section>
+  )
+}
+
+/** Círculo para marcar algo como hecho. */
+export function Hecho({ nombre, activo, alTocar }: { nombre: string; activo: boolean; alTocar: () => void }) {
+  return <button type="button" className="hecho" aria-label={nombre} aria-pressed={activo} onClick={alTocar}><Icono nombre="listo" grosor={2.4} /></button>
 }

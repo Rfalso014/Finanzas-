@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import { Icono } from './Icono'
 
 const TECLAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫']
 
@@ -17,10 +18,14 @@ export const verMonto = (monto: string) => {
 }
 
 /** Teclado propio: no tapa la pantalla como el de Android. También acepta un teclado físico. */
-export function Teclado({ alPulsar, alto = 50 }: { alPulsar: (tecla: string) => void; alto?: number }) {
+export function Teclado({ alPulsar }: { alPulsar: (tecla: string) => void }) {
+  const propio = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const escuchar = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest('input, select, textarea')) return
+      // Con una hoja abierta solo escribe el teclado de la hoja, no el de la pantalla de detrás.
+      const hoja = document.querySelector('dialog[open]')
+      if (hoja && !hoja.contains(propio.current)) return
       const t = e.key === 'Backspace' ? '⌫' : e.key === ',' ? '.' : e.key
       if (TECLAS.includes(t)) alPulsar(t)
     }
@@ -28,11 +33,15 @@ export function Teclado({ alPulsar, alto = 50 }: { alPulsar: (tecla: string) => 
     return () => window.removeEventListener('keydown', escuchar)
   }, [alPulsar])
   return (
-    <div role="group" aria-label="Teclado" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 7 }}>
+    <div ref={propio} role="group" aria-label="Teclado" className="teclado">
       {TECLAS.map((t) => (
-        <button key={t} type="button" aria-label={t === '⌫' ? 'Borrar' : t === '.' ? 'Punto' : t} onClick={() => alPulsar(t)}
-          style={{ height: alto, padding: 0, border: 0, borderRadius: 16, background: 'var(--tarjeta)', fontSize: '1.375rem', fontWeight: 700 }}>{t}</button>
+        <button key={t} type="button" aria-label={t === '⌫' ? 'Borrar' : t === '.' ? 'Punto' : t} onClick={() => alPulsar(t)}>{t === '⌫' ? <Icono nombre="borrar" tamano={26} /> : t}</button>
       ))}
     </div>
   )
+}
+
+/** El monto que se está escribiendo con el teclado. */
+export function MontoGrande({ simbolo, monto }: { simbolo: string; monto: string }) {
+  return <output aria-live="polite" data-monto className={`monto-grande ${monto ? '' : 'cero'} ${monto.length > 7 ? 'largo' : ''}`}>{simbolo}{verMonto(monto)}</output>
 }

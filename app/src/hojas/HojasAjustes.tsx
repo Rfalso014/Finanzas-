@@ -10,7 +10,7 @@ import { detenerRegla, editarRegla } from '../datos/recurrentes'
 import { ErrorContable } from '../dominio/contabilidad'
 import { aTexto, leerMonto } from '../dominio/dinero'
 import { fechaLarga, hoy } from '../dominio/fechas'
-import { CATEGORIAS_GASTO, CATEGORIAS_INGRESO, GENERAL, type Regla } from '../dominio/tipos'
+import { CATEGORIAS_GASTO, CATEGORIAS_INGRESO, GENERAL, nombreCategoria, type Regla } from '../dominio/tipos'
 import { compartirArchivo, esNativa } from '../nativo/nativo'
 import { useApp } from '../estado/contexto'
 
@@ -20,17 +20,17 @@ export function HojaLimite({ categoria: inicial }: { categoria?: string }) {
   const [categoria, setCategoria] = useState(inicial ?? libres[0] ?? GENERAL)
   const actual = presupuestos.find((p) => p.categoria === inicial)
   const [monto, setMonto] = useState(actual ? aTexto(actual.limite) : '')
-  const nombre = (c: string) => (c === GENERAL ? 'Todos los gastos del mes' : c)
+  const nombre = (c: string) => (c === GENERAL ? 'Todos los gastos del mes' : nombreCategoria(c))
   return (
     <Hoja titulo={inicial ? `Límite: ${nombre(inicial)}` : 'Nuevo límite mensual'} alCerrar={cerrar}>
-      <Formulario boton="Guardar límite" listo={!!leerMonto(monto)} alEnviar={() => ejecutar(() => guardarPresupuesto(categoria, leerMonto(monto) ?? 0), `Límite de ${categoria} guardado.`)}>
+      <Formulario boton="Guardar límite" listo={!!leerMonto(monto)} alEnviar={() => ejecutar(() => guardarPresupuesto(categoria, leerMonto(monto) ?? 0), `Límite de ${nombreCategoria(categoria)} guardado.`)}>
         {!inicial && (
           <Campo rotulo="Se aplica a">
             <select value={categoria} onChange={(e) => setCategoria(e.target.value)}>{libres.map((c) => <option key={c} value={c}>{nombre(c)}</option>)}</select>
           </Campo>
         )}
         <CampoMonto rotulo="Límite por mes" valor={monto} alCambiar={setMonto} />
-        {inicial && <button type="button" className="boton-peligro" onClick={() => void ejecutar(() => quitarPresupuesto(inicial), `Límite de ${inicial} eliminado.`, () => guardarPresupuesto(inicial, actual!.limite))}>Quitar límite</button>}
+        {inicial && <button type="button" className="boton-peligro" onClick={() => void ejecutar(() => quitarPresupuesto(inicial), `Límite de ${nombreCategoria(inicial)} eliminado.`, () => guardarPresupuesto(inicial, actual!.limite))}>Quitar límite</button>}
       </Formulario>
     </Hoja>
   )
@@ -60,7 +60,7 @@ export function HojaRegla({ regla }: { regla: Regla }) {
       <Formulario boton="Guardar cambios" listo={!!leerMonto(monto) && !!descripcion.trim()} alEnviar={() => ejecutar(() => editarRegla(regla.id, { descripcion, monto: leerMonto(monto) ?? 0, categoria }), 'Ingreso recurrente actualizado.')}>
         <CampoMonto valor={monto} alCambiar={setMonto} />
         <Campo rotulo="Descripción"><input value={descripcion} maxLength={80} onChange={(e) => setDescripcion(e.target.value)} /></Campo>
-        <Campo rotulo="Categoría"><select value={categoria} onChange={(e) => setCategoria(e.target.value)}>{CATEGORIAS_INGRESO.map((c) => <option key={c}>{c}</option>)}</select></Campo>
+        <Campo rotulo="Categoría"><select value={categoria} onChange={(e) => setCategoria(e.target.value)}>{CATEGORIAS_INGRESO.map((c) => <option key={c} value={c}>{nombreCategoria(c)}</option>)}</select></Campo>
         <p className="pista">Los cambios se aplican a los pagos pendientes. Lo que ya recibiste queda igual.</p>
         <button type="button" className="boton-peligro" onClick={() => void ejecutar(() => detenerRegla(regla.id), `${regla.descripcion}: no habrá más pagos.`)}>Detener este ingreso</button>
       </Formulario>

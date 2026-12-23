@@ -8,6 +8,9 @@ export const CATEGORIAS_GASTO = [
   'Alimentación', 'Transporte', 'Vivienda', 'Servicios', 'Entretenimiento',
   'Salud', 'Tecnología', 'Compras personales', 'Otros',
 ] as const
+/** Cómo se lee en pantalla. Lo guardado conserva el nombre largo: así los datos anteriores siguen sirviendo. */
+const CORTO: Record<string, string> = { Alimentación: 'Comida', Vivienda: 'Casa', Entretenimiento: 'Diversión', 'Compras personales': 'Compras', 'Trabajo independiente': 'Extra', Salario: 'Sueldo' }
+export const nombreCategoria = (c = 'Otros') => CORTO[c] ?? c
 export const CATEGORIAS_INGRESO = ['Salario', 'Trabajo independiente', 'Venta', 'Regalo', 'Otros'] as const
 export const METODOS = ['Efectivo', 'Tarjeta', 'Transferencia'] as const
 export const TIPOS_GASTO = ['Variable', 'Fijo'] as const

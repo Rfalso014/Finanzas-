@@ -1,35 +1,17 @@
-.cabecera {
-  padding: calc(14px + env(safe-area-inset-top)) 18px 50px;
-  background: var(--seccion);
-  color: #fff;
-  transition: background 250ms;
-}
-.fila { min-height: 48px; display: flex; align-items: center; gap: 8px; }
+.cabecera { padding: calc(12px + env(safe-area-inset-top)) 20px 0; }
+.fila { min-height: 48px; display: flex; align-items: center; gap: 2px; }
 .fila h1 { flex: 1; min-width: 0; }
-.fila .oscuro { background: #0003; }
-.mes { display: flex; align-items: center; }
-.mes b { min-width: 76px; text-align: center; font-size: 0.9375rem; }
+.fila > button:first-child { margin-left: -12px; }
+.fila > button:last-child { margin-right: -10px; }
+.cuerpo { padding: 6px 20px calc(var(--alto-barra) + 100px); display: flex; flex-direction: column; gap: 16px; }
+/* En pantallas de varias secciones, el aire separa; no hacen falta recuadros. */
+.cuerpo > section + section { margin-top: 12px; }
+
+/* Inicio: la cabecera es una portada verde */
+.portada { padding-bottom: 24px; border-radius: 0 0 40px 40px; background: var(--portada); color: #fff; }
+.portada + .cuerpo { padding-top: 14px; }
+
+.mes { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.mes b { min-width: 118px; text-align: center; font-size: 1.125rem; }
 .mes b::first-letter { text-transform: uppercase; }
-.mes button { width: 44px; }
 .mes button:disabled { opacity: 0.3; }
-
-/* Selector dentro del color */
-.tramo { display: flex; gap: 2px; margin-top: 10px; padding: 4px; border-radius: 18px; background: #0003; }
-.tramo > * {
-  flex: 1; min-width: 0; min-height: 44px; padding: 0 4px; display: grid; place-items: center;
-  border: 0; border-radius: 14px; background: none; color: #fff; font-size: 0.9375rem; font-weight: 700; text-decoration: none;
-}
-.tramo > .activo { background: #fff; color: var(--seccion); }
-
-.cifra { margin-top: 18px; }
-.rotulo { font-weight: 600; }
-.monto { line-height: 1.12; font-weight: 800; letter-spacing: -0.045em; white-space: nowrap; }
-.monto small { margin-right: 3px; font-size: 26px; letter-spacing: -0.02em; vertical-align: 0.62em; }
-.pie { font-size: 0.9375rem; }
-
-/* El cuerpo monta sobre la cabecera con sus esquinas redondas */
-.cuerpo {
-  position: relative; margin-top: -30px; padding: 16px 16px calc(var(--alto-barra) + 48px);
-  display: flex; flex-direction: column; gap: 14px;
-  border-radius: 30px 30px 0 0; background: var(--suelo);
-}

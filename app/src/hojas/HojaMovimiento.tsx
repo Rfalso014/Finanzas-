@@ -6,16 +6,16 @@ import { crearEsperado, crearRegla } from '../datos/recurrentes'
 import { aTexto, leerMonto } from '../dominio/dinero'
 import { fechaLarga, mesDe } from '../dominio/fechas'
 import { gastadoEn } from '../dominio/presupuestos'
-import { CATEGORIAS_GASTO, CATEGORIAS_INGRESO, FRECUENCIAS, METODOS, TIPOS_GASTO, type Frecuencia, type Movimiento } from '../dominio/tipos'
+import { CATEGORIAS_GASTO, CATEGORIAS_INGRESO, FRECUENCIAS, METODOS, nombreCategoria, TIPOS_GASTO, type Frecuencia, type Movimiento } from '../dominio/tipos'
 import { useApp } from '../estado/contexto'
 
-export function HojaMovimiento({ clase, editar, inicial }: { clase: 'gasto' | 'ingreso'; editar?: Movimiento; inicial?: { monto: string; categoria: string; metodo?: string } }) {
+export function HojaMovimiento({ clase, editar, inicial }: { clase: 'gasto' | 'ingreso'; editar?: Movimiento; inicial?: { monto: string; categoria: string; metodo?: string; descripcion?: string; fecha?: string } }) {
   const { hoy, disponible, movimientos, presupuestos, $, $real, ejecutar, cerrar } = useApp()
   const esGasto = clase === 'gasto'
   const [monto, setMonto] = useState(editar ? aTexto(editar.monto) : inicial?.monto ?? '')
-  const [descripcion, setDescripcion] = useState(editar?.descripcion ?? '')
+  const [descripcion, setDescripcion] = useState(editar?.descripcion ?? inicial?.descripcion ?? '')
   const [categoria, setCategoria] = useState(editar?.categoria ?? inicial?.categoria ?? (esGasto ? 'Alimentación' : 'Salario'))
-  const [fecha, setFecha] = useState(editar?.fecha ?? hoy)
+  const [fecha, setFecha] = useState(editar?.fecha ?? inicial?.fecha ?? hoy)
   const [tipoGasto, setTipoGasto] = useState(editar?.tipoGasto ?? 'Variable')
   const [frecuencia, setFrecuencia] = useState<Frecuencia>(editar?.frecuencia ?? 'Ocasional')
   const [metodo, setMetodo] = useState(editar?.metodo ?? inicial?.metodo ?? 'Efectivo')
@@ -36,11 +36,11 @@ export function HojaMovimiento({ clase, editar, inicial }: { clase: 'gasto' | 'i
     const mes = mesDe(fecha)
     const previo = editar && editar.categoria === categoria && mesDe(editar.fecha) === mes ? editar.monto : 0
     const queda = limite - (gastadoEn(movimientos, mes, categoria) - previo + centavos)
-    return queda < 0 ? `Con este gasto pasas el límite de ${categoria} por ${$real(-queda)}.` : `Te quedarán ${$real(queda)} para ${categoria} ese mes.`
+    return queda < 0 ? `Con este gasto pasas el límite de ${nombreCategoria(categoria)} por ${$real(-queda)}.` : `Te quedarán ${$real(queda)} para ${nombreCategoria(categoria)} ese mes.`
   }
 
   const guardar = () => {
-    const comunes = { monto: centavos, fecha, descripcion: descripcion.trim() || categoria, categoria, notas: notas.trim() || undefined }
+    const comunes = { monto: centavos, fecha, descripcion: descripcion.trim() || nombreCategoria(categoria), categoria, notas: notas.trim() || undefined }
     const texto = `${esGasto ? 'Gasto' : 'Ingreso'} de ${$(centavos)} ${editar ? 'actualizado' : 'guardado'}.`
     if (editar) {
       return ejecutar(
@@ -65,7 +65,7 @@ export function HojaMovimiento({ clase, editar, inicial }: { clase: 'gasto' | 'i
         </Campo>
         <div>
           <span className="rotulo">Categoría</span>
-          <Chips nombre="Categoría" opciones={esGasto ? CATEGORIAS_GASTO : CATEGORIAS_INGRESO} activos={[categoria as never]} alElegir={setCategoria} />
+          <Chips nombre="Categoría" opciones={esGasto ? CATEGORIAS_GASTO : CATEGORIAS_INGRESO} activos={[categoria as never]} texto={nombreCategoria} alElegir={setCategoria} />
         </div>
         <div className={esGasto || !editar ? 'dos' : ''}>
           <Campo rotulo={recurrente ? 'Primer pago' : 'Fecha'}>

@@ -2,15 +2,12 @@ import type { CSSProperties } from 'react'
 
 /** Cada categoría conserva su color en toda la app. Nunca va solo: siempre lleva su icono y su nombre. */
 const CATEGORIA: Record<string, string> = {
-  Vivienda: '#f7b24a', Alimentación: '#a98bf0', Transporte: '#6cabf2', Servicios: '#4fc49f', Entretenimiento: '#f288ae',
-  Salud: '#ee8069', Tecnología: '#4db3c4', 'Compras personales': '#cb7bdb', Otros: '#b3abc2',
+  Alimentación: '#f0703a', Transporte: '#2f86eb', Vivienda: '#d99a00', Servicios: '#12a071', Entretenimiento: '#dd4f93',
+  Salud: '#e2504a', Tecnología: '#1598ad', 'Compras personales': '#8a63e0', Otros: '#7b8a83',
 }
 export const colorCategoria = (c?: string) => CATEGORIA[c ?? ''] ?? CATEGORIA.Otros!
-export const COLOR_INGRESO = '#4fc49f'
-export const COLORES_META = ['#f08a24', '#f5b13d', '#e8663c']
+export const VERDE = '#12a071', AZUL = '#2f86eb', AMBAR = '#d99a00', ROSA = '#dd4f93', MORADO = '#8a63e0', NARANJA = '#f0703a', ROJO = '#e2504a', GRIS = '#7b8a83'
+export const COLORES_META = [AMBAR, AZUL, ROSA, VERDE]
 
-/** Pinta el fondo de una .insignia. */
+/** Color de una .insignia o de una ficha. */
 export const disco = (color: string) => ({ '--disco': color }) as CSSProperties
-
-/** Color de la barra de un límite. */
-export const colorLimite = (usado: number, categoria?: string) => (usado > 100 ? 'var(--malo)' : usado >= 80 ? 'var(--alerta)' : categoria ? colorCategoria(categoria) : 'var(--bien)')

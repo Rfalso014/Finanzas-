@@ -1,28 +1,48 @@
 import { useState } from 'react'
+import { Insignia } from '../componentes/Controles'
+import { aspecto } from '../componentes/FilaMovimiento'
 import { Hoja } from '../componentes/Hoja'
-import { eliminarMovimiento, restaurarMovimiento } from '../datos/movimientos'
+import { SelectorCategoria } from '../componentes/SelectorCategoria'
+import { editarMovimiento, eliminarMovimiento, restaurarMovimiento } from '../datos/movimientos'
 import { confirmarEsperado, omitirEsperado } from '../datos/recurrentes'
-import { fechaLarga } from '../dominio/fechas'
+import { cuandoFue, fechaLarga, mesDe } from '../dominio/fechas'
+import { nombreCategoria } from '../dominio/tipos'
 import { useApp } from '../estado/contexto'
 
-const TITULO = { gasto: 'Gasto', ingreso: 'Ingreso', transferencia: 'Movimiento de ahorro', apertura: 'Saldo inicial', deuda: 'Préstamo o abono' }
-
 export function HojaDetalle({ id }: { id: string }) {
-  const { movimientos, $, abrir, cerrar, ejecutar } = useApp()
+  const { movimientos, hoy, $, abrir, cerrar, ejecutar } = useApp()
   const [error, setError] = useState<string | null>(null)
   const m = movimientos.find((x) => x.id === id)
   if (!m) return null
+  const [icono, color] = aspecto(m)
+  const cuando = mesDe(m.fecha) === mesDe(hoy) ? cuandoFue(m.fecha, hoy) : fechaLarga(m.fecha)
   const datos = [
-    ['Fecha', fechaLarga(m.fecha)], ['Categoría', m.categoria], ['Tipo de gasto', m.tipoGasto],
-    ['Frecuencia', m.frecuencia], ['Método de pago', m.metodo], ['Notas', m.notas],
+    ['Categoría', m.tipo === 'ingreso' && nombreCategoria(m.categoria)], ['Tipo de gasto', m.tipoGasto === 'Fijo' && m.tipoGasto],
+    ['Frecuencia', m.frecuencia], ['Notas', m.notas],
   ].filter(([, v]) => v)
   const editar = () => (m.tipo === 'apertura' ? abrir({ tipo: 'saldo' }) : abrir({ tipo: 'movimiento', clase: m.tipo as 'gasto' | 'ingreso', editar: m }))
 
+  const cambiarCategoria = async (categoria: string) => {
+    if (categoria === m.categoria) return
+    // Si se llamaba como su categoría, el nombre cambia con ella.
+    const heredado = m.descripcion === m.categoria || m.descripcion === nombreCategoria(m.categoria)
+    setError(await ejecutar(
+      () => editarMovimiento(id, { categoria, ...(heredado && { descripcion: nombreCategoria(categoria) }) }),
+      `Ahora está en ${nombreCategoria(categoria)}.`,
+      (antes) => editarMovimiento(id, { categoria: antes.categoria, descripcion: antes.descripcion }),
+    ))
+  }
+
   return (
-    <Hoja titulo={TITULO[m.tipo]} alCerrar={cerrar}>
+    <Hoja titulo={m.descripcion} alCerrar={cerrar}>
       <div className="formulario">
-        <div><p className="cifra">{$(m.monto)}</p><p style={{ overflowWrap: 'anywhere' }}>{m.descripcion}</p></div>
-        <div>{datos.map(([a, b]) => <div key={a} className="dato"><span className="tenue">{a}</span><span className="crece">{b}</span></div>)}</div>
+        <div style={{ display: 'grid', justifyItems: 'center', textAlign: 'center' }}>
+          <Insignia icono={icono} color={color} />
+          <p className="cifra" style={{ marginTop: 6 }}>{$(m.monto)}</p>
+          <p className="tenue">{cuando}{m.metodo && `, ${m.metodo.toLowerCase()}`}</p>
+        </div>
+        {datos.length > 0 && <div>{datos.map(([a, b]) => <div key={String(a)} className="dato"><span className="tenue">{a}</span><span className="crece">{b}</span></div>)}</div>}
+        {m.tipo === 'gasto' && <div className="pila"><b>Cambiar categoría</b><SelectorCategoria valor={m.categoria ?? 'Otros'} alElegir={(c) => void cambiarCategoria(c)} /></div>}
         {error && <p className="error" role="alert">{error}</p>}
         {m.tipo === 'transferencia' ? (
           <p className="pista">Para corregirlo, guarda o saca dinero desde la meta.</p>

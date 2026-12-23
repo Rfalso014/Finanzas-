@@ -23,12 +23,14 @@ export function escucharBotonAtras(): void {
   })
 }
 
-/** Arriba siempre hay un color fuerte: la hora y la batería van en blanco. Abajo depende del tema. */
+/** La hora y la batería van en blanco sobre un fondo oscuro (o el verde de Inicio) y en negro sobre uno claro. */
 export function pintarBarras(): void {
   if (!esNativa) return
   const oscuro = document.documentElement.dataset.tema === 'oscuro'
-  void SystemBars.setStyle({ bar: SystemBarType.StatusBar, style: SystemBarsStyle.Dark })
-  void SystemBars.setStyle({ bar: SystemBarType.NavigationBar, style: oscuro ? SystemBarsStyle.Dark : SystemBarsStyle.Light })
+  // En Capacitor, "Dark" es "para fondos oscuros": letras blancas.
+  const estilo = (fondoOscuro: boolean) => (fondoOscuro ? SystemBarsStyle.Dark : SystemBarsStyle.Light)
+  void SystemBars.setStyle({ bar: SystemBarType.StatusBar, style: estilo(oscuro || location.pathname === '/') })
+  void SystemBars.setStyle({ bar: SystemBarType.NavigationBar, style: estilo(oscuro) })
 }
 
 export const hayHuellaNativa = async () => (await NativeBiometric.isAvailable({ useFallback: false })).isAvailable

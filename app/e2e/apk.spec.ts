@@ -24,6 +24,7 @@ async function comoApk(p: Page, version: { hayNueva: boolean } | null) {
         ],
         nativePromise: async (plugin: string, metodo: string, datos: unknown) => {
           if (metodo === 'programar') Object.assign(window, { avisos: (datos as { avisos: unknown[] }).avisos })
+          if (metodo === 'setStyle') { const { bar, style } = datos as { bar: string; style: string }; Object.assign(window, { [`barra${bar}`]: style }) }
           llamadas.push(`${plugin}.${metodo}`)
           const r = respuestas[`${plugin}.${metodo}`]
           if (r === null) throw new Error('sin conexión')
@@ -92,4 +93,16 @@ test('APK: programa los avisos de pagos fijos y los quita al pagar', async ({ pa
   await expect.poll(async () => (await avisos())[0]!.texto).toBe('Márcalo como pagado cuando lo hagas.')
   await p.getByRole('switch', { name: /Recordar pagos/ }).click()
   await expect.poll(async () => (await avisos()).length).toBe(0)
+})
+
+test('APK: la hora se lee sobre el verde de Inicio y sobre el fondo claro', async ({ page: p }) => {
+  await comoApk(p, { hayNueva: false })
+  await p.emulateMedia({ colorScheme: 'light' })
+  const hora = () => p.evaluate(() => (window as unknown as { barraStatusBar: string }).barraStatusBar)
+  await p.goto('/')
+  await expect.poll(hora).toBe('DARK') // letras blancas
+  await p.getByRole('link', { name: 'Gastos' }).click()
+  await expect.poll(hora).toBe('LIGHT') // letras negras
+  await p.getByRole('button', { name: 'Cambiar a modo oscuro' }).click()
+  await expect.poll(hora).toBe('DARK')
 })

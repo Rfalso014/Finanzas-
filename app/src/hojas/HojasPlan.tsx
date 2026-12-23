@@ -7,7 +7,7 @@ import { eliminarPago, guardarPago, primerMes } from '../datos/pagos'
 import { aTexto, leerMonto } from '../dominio/dinero'
 import { nombreMes } from '../dominio/fechas'
 import { abonado } from '../dominio/plan'
-import { CATEGORIAS_GASTO, METODOS, type Deuda, type PagoFijo } from '../dominio/tipos'
+import { CATEGORIAS_GASTO, METODOS, nombreCategoria, type Deuda, type PagoFijo } from '../dominio/tipos'
 import { useApp } from '../estado/contexto'
 
 export function HojaPago({ pago }: { pago?: PagoFijo }) {
@@ -28,7 +28,7 @@ export function HojaPago({ pago }: { pago?: PagoFijo }) {
         <Campo rotulo="Nombre del pago"><input value={nombre} maxLength={40} placeholder="Ej.: Internet" onChange={(e) => setNombre(e.target.value)} /></Campo>
         <div className="dos">
           <Campo rotulo="Día del mes"><input inputMode="numeric" autoComplete="off" maxLength={2} placeholder="1 a 31" value={dia} onChange={(e) => setDia(e.target.value.replace(/\D/g, ''))} /></Campo>
-          <Campo rotulo="Categoría"><select value={categoria} onChange={(e) => setCategoria(e.target.value)}>{CATEGORIAS_GASTO.map((c) => <option key={c}>{c}</option>)}</select></Campo>
+          <Campo rotulo="Categoría"><select value={categoria} onChange={(e) => setCategoria(e.target.value)}>{CATEGORIAS_GASTO.map((c) => <option key={c} value={c}>{nombreCategoria(c)}</option>)}</select></Campo>
         </div>
         <div><span className="rotulo">Se paga con</span><Chips nombre="Se paga con" opciones={METODOS} activos={[metodo as never]} alElegir={setMetodo} /></div>
         {d > 31 && <p className="error" role="alert">El día debe estar entre 1 y 31.</p>}
@@ -77,7 +77,7 @@ export function HojaAbono({ deuda }: { deuda: Deuda }) {
   )
 }
 
-const PAPEL = ['#f7b24a', '#a98bf0', '#6cabf2', '#f288ae', '#4fc49f']
+const PAPEL = ['#d99a00', '#8a63e0', '#2f86eb', '#dd4f93', '#12a071']
 
 export function HojaFiesta({ nombre }: { nombre: string }) {
   const { cerrar } = useApp()

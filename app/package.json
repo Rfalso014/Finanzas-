@@ -17,7 +17,7 @@
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/share": "^9.0.3",
     "@capgo/capacitor-native-biometric": "^9.0.2",
-    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@fontsource-variable/outfit": "^5.3.1",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
     "jsqr": "^1.4.0",

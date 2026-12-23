@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react'
 import { pintarBarras } from '../nativo/nativo'
 
 /** Lo que el usuario elige en Configuración. */
@@ -18,6 +19,7 @@ export function leerPreferencia(guardado: string | null): PreferenciaTema {
   return guardado === 'claro' || guardado === 'oscuro' ? guardado : 'sistema'
 }
 
+const oyentes = new Set<() => void>()
 const consultaSistema = () => window.matchMedia('(prefers-color-scheme: dark)')
 
 export const preferenciaActual = () => leerPreferencia(localStorage.getItem(CLAVE))
@@ -26,6 +28,7 @@ export const preferenciaActual = () => leerPreferencia(localStorage.getItem(CLAV
 export function aplicarTema(): void {
   document.documentElement.dataset.tema = resolverTema(preferenciaActual(), consultaSistema().matches)
   pintarBarras()
+  oyentes.forEach((avisar) => avisar())
 }
 
 export function guardarPreferencia(preferencia: PreferenciaTema): void {
@@ -38,3 +41,8 @@ export function iniciarTema(): void {
   aplicarTema()
   consultaSistema().addEventListener('change', aplicarTema)
 }
+
+const escuchar = (f: () => void) => { oyentes.add(f); return () => { oyentes.delete(f) } }
+/** Lo elegido y lo que se ve ahora. Los botones de tema se redibujan solos cuando cambia. */
+export const usePreferencia = () => useSyncExternalStore(escuchar, preferenciaActual)
+export const useTema = () => useSyncExternalStore(escuchar, () => document.documentElement.dataset.tema as Tema)

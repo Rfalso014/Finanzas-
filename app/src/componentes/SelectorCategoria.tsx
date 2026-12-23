@@ -1,20 +1,25 @@
-import { CATEGORIAS_GASTO } from '../dominio/tipos'
-import { colorCategoria, disco } from './colores'
-import { Icono, iconoCategoria } from './Icono'
+import { CATEGORIAS_GASTO, nombreCategoria } from '../dominio/tipos'
+import { colorCategoria } from './colores'
+import { Insignia } from './Controles'
+import { iconoCategoria, type NombreIcono } from './Icono'
 
-/** Las categorías como iconos. Debajo se lee el nombre de la elegida. */
-export function SelectorCategoria({ valor, alElegir }: { valor: string; alElegir: (c: string) => void }) {
+export interface Destino { clave: string; texto: string; icono: NombreIcono; color: string; accion?: () => void }
+
+/** Cuadrícula de iconos con su nombre: categorías, orígenes o metas. */
+export function Destinos({ nombre, opciones, elegido, alElegir, espera = false }: { nombre: string; opciones: Destino[]; elegido?: string; alElegir: (clave: string) => void; espera?: boolean }) {
   return (
-    <div>
-      <div role="group" aria-label="Categoría" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '2px 6px' }}>
-        {CATEGORIAS_GASTO.map((c) => (
-          <button key={c} type="button" aria-label={c} aria-pressed={c === valor} onClick={() => alElegir(c)}
-            style={{ width: 'calc(20% - 6px)', minWidth: 48, height: 48, padding: 0, display: 'grid', placeItems: 'center', border: 0, borderRadius: 17, background: 'none', boxShadow: c === valor ? 'inset 0 0 0 2.5px var(--acento)' : 'none' }}>
-            <span className="insignia" style={{ ...disco(colorCategoria(c)), width: 38, height: 38, borderRadius: 13 }}><Icono nombre={iconoCategoria(c)} tamano={21} /></span>
-          </button>
-        ))}
-      </div>
-      <p className="tenue" aria-live="polite" style={{ marginTop: 2, textAlign: 'center' }}>{valor}</p>
+    <div role="group" aria-label={nombre} className={`destinos ${espera ? 'espera' : ''} ${opciones.length < 9 ? 'cuatro' : ''}`}>
+      {opciones.map((o) => (
+        <button key={o.clave} type="button" aria-pressed={elegido === undefined ? undefined : elegido === o.clave} onClick={() => (o.accion ? o.accion() : alElegir(o.clave))}>
+          <Insignia icono={o.icono} color={o.color} />{o.texto}
+        </button>
+      ))}
     </div>
   )
+}
+
+const CATEGORIAS: Destino[] = CATEGORIAS_GASTO.map((c) => ({ clave: c, texto: nombreCategoria(c), icono: iconoCategoria(c), color: colorCategoria(c) }))
+
+export function SelectorCategoria({ valor, alElegir, espera }: { valor?: string; alElegir: (c: string) => void; espera?: boolean }) {
+  return <Destinos nombre="Categoría" opciones={CATEGORIAS} elegido={valor} alElegir={alElegir} espera={espera} />
 }

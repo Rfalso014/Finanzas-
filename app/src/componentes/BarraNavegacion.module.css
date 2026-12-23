@@ -6,43 +6,40 @@
   width: min(100%, 480px);
   height: var(--alto-barra);
   transform: translateX(-50%);
-  padding: 10px 8px 0;
+  padding: 9px 8px 0;
   display: flex;
   align-items: flex-start;
-  border-radius: 28px 28px 0 0;
-  background: var(--tarjeta);
-  box-shadow: 0 -6px 24px #1b14301f;
+  border-top: 1px solid var(--linea);
+  background: var(--suelo);
 }
 .enlace {
   flex: 1;
   min-width: 0;
-  min-height: 60px;
+  min-height: 56px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  justify-content: center;
+  gap: 3px;
   color: var(--tenue);
-  /* Máximo 14 px: con letra gigante, "Comparar" no debe invadir a su vecino. */
-  font-size: min(0.8125rem, 14px);
+  /* Máximo 15 px: con letra gigante, un nombre no debe invadir a su vecino. */
+  font-size: min(0.875rem, 15px);
   font-weight: 500;
   text-decoration: none;
 }
-.enlace > span:first-child { width: 54px; max-width: 100%; height: 34px; display: grid; place-items: center; border-radius: 17px; transition: background 200ms; }
-.activo { color: var(--acento); font-weight: 700; }
-.activo > span:first-child { background: var(--suave); }
+.activo { color: var(--acento); font-weight: 600; }
 
 .agregar {
   flex: none;
   width: 64px;
   height: 64px;
-  margin: -30px 6px 0;
+  margin: -32px 6px 0;
   padding: 0;
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 23px;
-  background: var(--primario);
-  color: var(--sobre-primario);
-  box-shadow: 0 0 0 6px var(--tarjeta);
+  border-radius: 50%;
+  background: var(--acento);
+  color: var(--sobre-acento);
+  box-shadow: 0 0 0 6px var(--suelo);
 }
-@media (max-width: 340px) { .agregar { width: 56px; height: 56px; margin-inline: 2px; border-radius: 20px; } .enlace { font-size: 12px; } }

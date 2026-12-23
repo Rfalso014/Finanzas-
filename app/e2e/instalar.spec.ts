@@ -33,6 +33,6 @@ test('sin oferta del navegador, explica los pasos', async ({ page: p }) => {
   if (process.env.FOTOS) await p.screenshot({ path: `${process.env.FOTOS}/instalar-inicio.png` })
   await p.getByRole('button', { name: 'Ahora no' }).click()
   await p.reload()
-  await expect(p.getByText('Puedes gastar', { exact: true })).toBeVisible()
+  await expect(p.getByText('Hoy puedes gastar', { exact: true })).toBeVisible()
   await expect(p.getByRole('region', { name: 'Instalar la app' })).toHaveCount(0)
 })
