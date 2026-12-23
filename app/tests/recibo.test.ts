@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { entenderRecibo, leerQrDgii, montosDe, type LineaLeida } from '../src/dominio/recibo'
+import { entenderRecibo, leerQrDgii, repartir, montosDe, type LineaLeida } from '../src/dominio/recibo'
 
 /** Texto que un lector real sacó de facturas inventadas: rectas y nítidas, o giradas, borrosas y oscuras. Conserva sus errores. */
 const LEIDAS = JSON.parse(readFileSync(new URL('./recibos.json', import.meta.url), 'utf8')) as Record<string, LineaLeida[]>
@@ -43,6 +43,37 @@ describe('leer facturas de papel', () => {
     expect(fecha('2026-12-01 10:20')).toBe('2026-12-01')
     expect(fecha('Válida hasta 01/12/2026')).toBeUndefined()
     expect(fecha('31/12/2026')).toBeUndefined()
+  })
+
+  const lista = (l: LineaLeida[]) => entenderRecibo(l, H).productos.map((p) => [p.nombre, p.monto, p.categoria])
+
+  it('separa los productos, cada uno con su precio y su categoría', () => {
+    expect(lista(LEIDAS['super-girada']!).slice(0, 3)).toEqual([['Arroz selecto 10', 45000, 'Alimentación'], ['Pollo fresco', 37100, 'Alimentación'], ['Leche entera', 8500, 'Alimentación']])
+    expect(lista(LEIDAS['super-recta']!)[3]).toEqual(['Detergente', 21000, 'Vivienda'])
+    expect(lista(LEIDAS['farmacia-recta']!)).toEqual([['Acetaminofén 500mg', 12000, 'Salud'], ['Vitamina C', 34550, 'Salud']])
+    expect(lista(LEIDAS['comida-recta']!)).toEqual([['Pizza Familiar', 89000, 'Alimentación'], ['Refrescos', 22500, 'Alimentación']])
+    // Solo trae galones y precio por galón: los multiplica
+    expect(lista(LEIDAS['gasolina-recta']!)).toEqual([['Gasol ina Premium', 150067, 'Transporte']])
+  })
+
+  it('entiende códigos de barra, cantidades, letras de impuesto, descuentos y precios en otra fila', () => {
+    const r = entenderRecibo(papel('Tienda Mia', 'Descripción|ITBIS|Valor', '7460012345678 DESINFECTANTE LIMON|180.00 E', 'CABLE USB', '2 x 250.00|500.00', 'CHAMPU DE COCO|1 x 300.00|300.00', 'DESCUENTO|-80.00', 'SUBTOTAL|900.00', 'TOTAL|900.00'), H)
+    expect(r.productos).toEqual([
+      { nombre: 'Desinfectante limon', monto: 18000, categoria: 'Vivienda' }, { nombre: 'Cable usb', monto: 50000, categoria: 'Tecnología' }, { nombre: 'Champu de coco', monto: 30000, categoria: 'Compras personales' },
+    ])
+    expect(r.descuento).toBe(8000)
+    expect(repartir(r.productos, r.total!, r.descuento)!.reduce((s, g) => s + g.monto, 0)).toBe(90000)
+  })
+
+  it('reparte los impuestos sin perder un centavo y no acepta productos que se pasan', () => {
+    const p = (nombre: string, monto: number, categoria: string) => ({ nombre, monto, categoria })
+    const tres = [p('a', 1000, 'Salud'), p('b', 1000, 'Vivienda'), p('c', 1000, 'Otros')]
+    const g = repartir(tres, 3100, 0)!
+    expect(g.map((x) => x.monto)).toEqual([1034, 1033, 1033])
+    for (const x of g) expect(x.productos!.reduce((s, y) => s + y.monto, 0)).toBe(x.monto)
+    expect(repartir(tres, 2900, 0)).toBeNull()
+    expect(repartir(tres, 2900, 100)!.reduce((s, x) => s + x.monto, 0)).toBe(2900)
+    expect(repartir([], 100, 0)).toBeNull()
   })
 
   it('el QR de la DGII da el total exacto, y otros enlaces se ignoran', () => {

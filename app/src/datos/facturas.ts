@@ -1,6 +1,8 @@
 import { ErrorContable } from '../dominio/contabilidad'
 import { hoy } from '../dominio/fechas'
 import type { Factura, FacturaRecibida } from '../dominio/factura'
+import type { GastoDeRecibo } from '../dominio/recibo'
+import { nombreCategoria } from '../dominio/tipos'
 import { anotar, bd, enTransaccion } from './bd'
 import { crearMovimiento } from './movimientos'
 
@@ -60,6 +62,20 @@ export function registrarFactura(id: string, gastos: GastoDeFactura[], metodo: s
       }))
     }
     await bd.facturas.update(id, { estado: 'registrada' })
+    return ids
+  })
+}
+
+/** Guarda lo leído de una foto: un gasto por categoría. Se guardan todos o ninguno. */
+export function registrarRecibo(gastos: GastoDeRecibo[], d: { comercio: string; fecha: string; metodo: string; ncf?: string }): Promise<string[]> {
+  return enTransaccion(async () => {
+    const ids: string[] = []
+    for (const { categoria, monto, productos } of gastos) {
+      ids.push(await crearMovimiento({
+        tipo: 'gasto', monto, fecha: d.fecha, descripcion: d.comercio.trim() || nombreCategoria(categoria), categoria, tipoGasto: 'Variable', metodo: d.metodo,
+        ...(d.ncf && { notas: `NCF ${d.ncf}` }), ...(productos?.length && { productos }),
+      }))
+    }
     return ids
   })
 }

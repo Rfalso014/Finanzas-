@@ -20,6 +20,9 @@ export function HojaDetalle({ id }: { id: string }) {
     ['Categoría', m.tipo === 'ingreso' && nombreCategoria(m.categoria)], ['Tipo de gasto', m.tipoGasto === 'Fijo' && m.tipoGasto],
     ['Frecuencia', m.frecuencia], ['Notas', m.notas],
   ].filter(([, v]) => v)
+  // Si después se editó el monto, la diferencia se muestra para que la lista siga cuadrando.
+  const ajuste = m.productos?.length ? m.monto - m.productos.reduce((s, p) => s + p.monto, 0) : 0
+  const productos = [...(m.productos ?? []), ...(ajuste ? [{ nombre: 'Ajuste', monto: ajuste }] : [])]
   const editar = () => (m.tipo === 'apertura' ? abrir({ tipo: 'saldo' }) : abrir({ tipo: 'movimiento', clase: m.tipo as 'gasto' | 'ingreso', editar: m }))
 
   const cambiarCategoria = async (categoria: string) => {
@@ -42,6 +45,7 @@ export function HojaDetalle({ id }: { id: string }) {
           <p className="tenue">{cuando}{m.metodo && `, ${m.metodo.toLowerCase()}`}</p>
         </div>
         {datos.length > 0 && <div>{datos.map(([a, b]) => <div key={String(a)} className="dato"><span className="tenue">{a}</span><span className="crece">{b}</span></div>)}</div>}
+        {productos.length > 0 && <div><b>Productos</b>{productos.map((p, i) => <div key={i} className="dato"><span className="crece">{p.nombre}</span><span>{$(p.monto)}</span></div>)}</div>}
         {m.tipo === 'gasto' && <div className="pila"><b>Cambiar categoría</b><SelectorCategoria valor={m.categoria ?? 'Otros'} alElegir={(c) => void cambiarCategoria(c)} /></div>}
         {error && <p className="error" role="alert">{error}</p>}
         {m.tipo === 'transferencia' ? (

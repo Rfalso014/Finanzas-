@@ -99,9 +99,12 @@ export function buscar(consulta: string, d: DatosBusqueda): Hallazgo | null {
     const ms = gastos.filter(delMes)
     return hallar(`Gastaste ${enMes}`, $(gastadoEn(movimientos, mes, GENERAL)), undefined, ms)
   }
-  // Cualquier otra palabra se busca en los nombres y las notas de los movimientos.
-  const ms = movimientos.filter((m) => (tiene(m.descripcion) || tiene(m.notas ?? '')) && (!pedido || delMes(m)))
+  // Cualquier otra palabra se busca en los nombres, las notas y los productos de las facturas.
+  const suyos = (m: Movimiento) => (m.productos ?? []).filter((p) => tiene(p.nombre))
+  const entero = (m: Movimiento) => tiene(m.descripcion) || tiene(m.notas ?? '')
+  const ms = movimientos.filter((m) => (entero(m) || suyos(m).length > 0) && (!pedido || delMes(m)))
   if (!ms.length) return null
-  const suma = sumar(ms.filter((m) => m.tipo === 'gasto' && delMes(m)))
+  // Si solo coincide un producto, cuenta lo que costó ese producto y no toda la compra.
+  const suma = ms.filter((m) => m.tipo === 'gasto' && delMes(m)).reduce((s, m) => s + (entero(m) ? m.monto : sumar(suyos(m))), 0)
   return suma > 0 ? hallar(`Gastaste ${enMes}`, $(suma), undefined, ms) : hallar(`${ms.length} ${ms.length === 1 ? 'resultado' : 'resultados'}`, undefined, undefined, ms)
 }

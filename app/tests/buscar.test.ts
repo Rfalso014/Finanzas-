@@ -53,6 +53,15 @@ describe('buscador', () => {
   })
 })
 
+describe('buscar un producto', () => {
+  it('cuenta lo que costó el producto, no toda la compra', () => {
+    const compra = { ...gasto('2026-12-01', 'Super Uno', 'Alimentación', 900), productos: [{ nombre: 'Lentejas', monto: 12500 }, { nombre: 'Otra cosa', monto: 77500 }] }
+    const r = buscar('lentejas', { ...datos, hoy: '2026-12-02', movimientos: [compra] })!
+    expect(r.valor).toBe(datos.$(12500))
+    expect(r.movimientos).toHaveLength(1)
+  })
+})
+
 describe('frase de los límites', () => {
   const frase = (l: [string, number][], pasado = false) => fraseDeLimites(estadoPresupuestos(l.map(([categoria, x]) => ({ categoria, limite: x * 100 })), movimientos, '2026-12'), [70, 85, 100], pasado)?.texto
   it('dice cómo vas', () => {

@@ -1,9 +1,12 @@
 import { sugerirCategoria } from './clasificar'
 import { leerMonto, type Centavos } from './dinero'
 import { diasEntre, esFecha, type Fecha } from './fechas'
+import type { Producto } from './tipos'
 
 /** Una línea leída de la foto y tres de sus esquinas: arriba izquierda, arriba derecha y abajo izquierda. */
 export interface LineaLeida { texto: string; x1: number; y1: number; x2: number; y2: number; x3: number; y3: number }
+
+export interface ProductoLeido extends Producto { categoria: string }
 
 /** Lo que se pudo entender. Lo que falta queda vacío: es mejor preguntar que inventar. */
 export interface Recibo {
@@ -18,6 +21,10 @@ export interface Recibo {
   metodo?: 'Efectivo' | 'Tarjeta' | 'Transferencia'
   categoria: string
   extranjera: boolean
+  productos: ProductoLeido[]
+  /** Impuestos, propina y descuento escritos en la factura. Explican por qué los productos no suman el total. */
+  impuestos: Centavos
+  descuento: Centavos
 }
 
 const simple = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[–—]/g, '-')
@@ -166,18 +173,114 @@ function buscarCategoria(comercio: string, filas: string[]): string {
   return [...votos].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'Otros'
 }
 
+const FIN = /sub\s?-?\s?t[o0]ta|\bt[o0]ta[l1i]\b|itbis|impuesto|propina|gravad|exent|^\s*importe|a pagar/
+const NO_ES_PRODUCTO = /\b(rnc|ncf|e-ncf|fecha|tel|telefono|hora|caja|cajer[oa]|cliente|vencimiento|factura|autorizacion|mesa|orden|ticket|cedula|direccion)\b/
+const DESCUENTO = /descuent|\bdesc\b|\bdcto|rebaja|ahorr/
+const ultimo = (n: number[]) => n.at(-1) ?? 0
+
+/** Quita de la fila lo que no es el nombre: precios, cantidades y códigos de barra. */
+function nombreDe(fila: string): string {
+  const t = fila
+    .replace(/(rd\s?)?\$/gi, ' ')
+    .replace(/\d+(?:[.,]\d+)?\s?(?:gls?|lbs?|kg|und?)?\s?[x@]\s?(?=\d)/gi, ' ')
+    .replace(/-?\d[\d,]*[.,]\s?[\dosilb]{2}(?![\p{L}\d])-?(\s+[A-Z*]$)?/giu, ' ') // con la letra del impuesto: "450.00 E"
+    .replace(/\b\d{5,}\b/g, ' ')
+    .replace(/\s+/g, ' ').trim()
+    .replace(/^\d{1,3}\s+(?=\p{L}{3})/u, '') // "3 Refrescos": la cantidad de delante
+    .replace(/^[^\p{L}\d]+|[^\p{L}\d.)%]+$/gu, '')
+  if (t.replace(/[^\p{L}]/gu, '').length < 3) return ''
+  return (t.charAt(0).toUpperCase() + (t === t.toUpperCase() ? t.slice(1).toLowerCase() : t.slice(1))).slice(0, 80)
+}
+
+function buscarProductos(filas: string[], comercio: string, general: string, total?: Centavos): Pick<Recibo, 'productos' | 'impuestos' | 'descuento'> {
+  const llanas = filas.map(simple)
+  // Los encabezados ("Descripción  ITBIS  Valor") nombran los impuestos, pero no traen montos.
+  const corte = llanas.findIndex((f) => FIN.test(f) && !/descrip|\bcant|precio/.test(f) && (montosDe(f).length > 0 || /t[o0]ta[l1i]|importe/.test(f)))
+  const fin = corte < 0 ? filas.length : corte
+  const hallados: Producto[] = []
+  let descuento = 0
+  /** Nombre que quedó sin precio: puede venir en la fila siguiente. */
+  let suelto = ''
+  let sueltoTras = 0
+  const sinPrecio: { nombre: string; tras: number }[] = []
+  const soltar = () => { if (suelto && hallados.length) sinPrecio.push({ nombre: suelto, tras: sueltoTras }); suelto = '' }
+
+  for (let i = 0; i < fin; i++) {
+    const [fila, llana] = [filas[i]!, llanas[i]!]
+    if (NO_ES_PRODUCTO.test(llana) || filas[i]!.trim().toLowerCase() === comercio.toLowerCase()) continue
+    const montos = montosDe(llana)
+    if (DESCUENTO.test(llana)) { descuento += ultimo(montosDe(llana.replace(/-/g, ' '))); continue }
+    const nombre = nombreDe(fila)
+    const cantidad = /(\d+(?:\.\d+)?)\s?(?:gls?|lbs?|kg|und?)?\s?[x@]\s?\d/.exec(llana)
+    if (nombre && montos.length) { soltar(); hallados.push({ nombre, monto: ultimo(montos) }) }
+    else if (nombre) { soltar(); suelto = nombre; sueltoTras = hallados.length }
+    else if (montos.length && suelto) {
+      // "2 x 185.50  371.00" trae el importe; "5.120 x 293.10" hay que multiplicarlo.
+      hallados.push({ nombre: suelto, monto: cantidad && montos.length === 1 ? Math.round(Number(cantidad[1]) * montos[0]!) : ultimo(montos) })
+      suelto = ''
+    }
+  }
+  soltar()
+
+  const abajo = llanas.slice(fin)
+  const mayor = (r: RegExp) => Math.max(0, ...abajo.filter((f) => r.test(f) && !/a pagar|gravad|exent/.test(f)).map((f) => ultimo(montosDe(f))))
+  const impuestos = mayor(/itbis|impuesto/) + mayor(/propina|\bley\b|servicio/)
+  for (const f of abajo) if (DESCUENTO.test(f)) descuento = Math.max(descuento, ultimo(montosDe(f.replace(/-/g, ' '))))
+
+  // Si un solo producto quedó sin precio, es justo lo que falta para el subtotal.
+  const subtotal = ultimo(abajo.filter((f) => /sub\s?-?\s?t[o0]ta/.test(f)).flatMap(montosDe)) || (total ? total - impuestos + descuento : 0)
+  const falta = subtotal - hallados.reduce((s, p) => s + p.monto, 0)
+  if (sinPrecio.length === 1 && falta > 0) hallados.splice(sinPrecio[0]!.tras, 0, { nombre: sinPrecio[0]!.nombre, monto: falta })
+
+  const productos = hallados.filter((p) => p.monto > 0).slice(0, 80).map((p) => {
+    const c = sugerirCategoria(p.nombre)
+    return { ...p, categoria: c === 'Otros' ? general : c }
+  })
+  return { productos, impuestos, descuento }
+}
+
+export interface GastoDeRecibo { categoria: string; monto: Centavos; productos?: Producto[] }
+/**
+ * Junta los productos de cada categoría. Los impuestos se reparten según lo que costó cada uno, sin perder un centavo.
+ * null: los productos suman más que el total y ningún descuento lo explica.
+ */
+export function repartir(productos: ProductoLeido[], total: Centavos, descuento: Centavos): GastoDeRecibo[] | null {
+  const suma = productos.reduce((s, p) => s + p.monto, 0)
+  const resto = total - suma
+  if (suma <= 0 || total <= 0 || resto < -descuento) return null
+  const grupos = new Map<string, Required<GastoDeRecibo>>()
+  for (const { nombre, monto, categoria } of productos) {
+    const g = grupos.get(categoria) ?? { categoria, monto: 0, productos: [] }
+    g.monto += monto
+    g.productos.push({ nombre, monto })
+    grupos.set(categoria, g)
+  }
+  const lista = [...grupos.values()].sort((a, b) => b.monto - a.monto)
+  const partes = lista.map((g) => Math.trunc((resto * g.monto) / suma))
+  // Lo que se pierde al redondear va a la categoría más grande.
+  partes[0]! += resto - partes.reduce((a, b) => a + b, 0)
+  lista.forEach((g, i) => {
+    if (!partes[i]) return
+    g.monto += partes[i]!
+    g.productos.push({ nombre: resto > 0 ? 'Impuestos y otros' : 'Descuento', monto: partes[i]! })
+  })
+  return lista.every((g) => g.monto > 0) ? lista : null
+}
+
 export function entenderRecibo(lineas: LineaLeida[], hoy: Fecha): Recibo {
   const filas = enFilas(lineas)
   const textos = filas.map((f) => simple(f.texto))
   const comercio = buscarComercio(filas)
   const { total, seguro } = buscarTotal(textos)
+  const categoria = buscarCategoria(comercio ?? '', textos)
   const otros = [...new Set(textos.flatMap(montosDe))].filter((n) => n !== total).sort((a, b) => b - a).slice(0, 4)
   return {
     total, seguro, otros, comercio,
     fecha: buscarFecha(textos, hoy),
     ncf: buscarNcf(textos),
     metodo: buscarMetodo(textos),
-    categoria: buscarCategoria(comercio ?? '', textos),
+    categoria,
+    ...buscarProductos(filas.map((f) => f.texto.replace(/\s+/g, ' ')), comercio ?? '', categoria, total),
     extranjera: textos.some((f) => puntos(f) > 0 && /(us\$|usd|dolar|eur|€)/.test(f)),
   }
 }

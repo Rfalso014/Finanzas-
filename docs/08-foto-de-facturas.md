@@ -16,6 +16,14 @@ Solo en la app de Android. No usa Internet ni computadora.
 - La foto no se guarda con el gasto ni sale del teléfono.
 - ML Kit envía a Google estadísticas de uso (nunca la foto). Se quitó del `AndroidManifest.xml` el servicio que las envía.
 
+## Productos (1.7)
+
+- **Por producto:** cada producto lleva su categoría y se guarda un gasto por categoría, todos o ninguno (`registrarRecibo` en `datos/facturas.ts`).
+- **Todo igual:** un solo gasto en la categoría elegida. Conserva la lista de productos si cuadra.
+- `repartir()` divide impuestos, propina o descuento según lo que costó cada categoría, sin perder un centavo. Si los productos suman más que el total y ningún descuento lo explica, no deja registrar por producto.
+- La lista va en `productos` del movimiento. Es opcional, así que los gastos anteriores no cambian. El detalle la muestra y el buscador la usa.
+- Las palabras que sugieren la categoría están en `dominio/clasificar.ts`.
+
 ## Mejorar la lectura
 
 Si una factura real se lee mal, escribe sus líneas en `tests/recibo.test.ts` con `papel(...)`, comprueba que falla y ajusta `recibo.ts`. No pongas ahí datos personales: el proyecto es público.

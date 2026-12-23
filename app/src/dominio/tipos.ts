@@ -28,6 +28,8 @@ export type FrecuenciaFija = Exclude<Frecuencia, 'Ocasional'>
  */
 export type TipoMovimiento = 'apertura' | 'ingreso' | 'gasto' | 'transferencia' | 'deuda'
 
+export interface Producto { nombre: string; monto: Centavos }
+
 export interface Movimiento {
   id: string
   tipo: TipoMovimiento
@@ -43,6 +45,8 @@ export interface Movimiento {
   tipoGasto?: string
   metodo?: string
   notas?: string
+  /** Lo que traía la factura. Suman el monto, con los impuestos como una línea más. */
+  productos?: Producto[]
   /** Ingreso esperado del que salió este movimiento. */
   esperadoId?: string
   /** Factura de la que salió este movimiento. */
