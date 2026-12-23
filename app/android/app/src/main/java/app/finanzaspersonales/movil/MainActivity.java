@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(ActualizacionesPlugin.class); // siempre antes de super.onCreate
         registerPlugin(RecordatoriosPlugin.class);
+        registerPlugin(LectorPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         RevisorDeVersiones.programar(this);

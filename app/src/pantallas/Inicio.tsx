@@ -106,7 +106,7 @@ const FICHAS: [NombreIcono, string, string, string, string | HojaAbierta][] = [
   ['alcanza', MORADO, '¿Me alcanza?', 'Antes de comprar', '/alcanza'],
   ['comparar', AZUL, 'Comparar', 'Con otros meses', '/comparar'],
   ['deudas', VERDE, 'Deudas', 'Quién debe a quién', '/deudas'],
-  ['escanear', ROSA, 'Escanear', 'Una factura', { tipo: 'escanear' }],
+  ['escanear', ROSA, 'Escanear', 'Foto de una factura', { tipo: 'escanear' }],
 ]
 
 export function Inicio() {

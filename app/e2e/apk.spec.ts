@@ -1,4 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import QRCode from 'qrcode'
+
+const LEIDAS = JSON.parse(readFileSync('tests/recibos.json', 'utf8')) as Record<string, unknown[]>
 
 /** Hace creer a la app que está dentro del APK, con un Android de mentira que responde a sus llamadas. */
 async function comoApk(p: Page, version: { hayNueva: boolean } | null) {
@@ -18,6 +22,7 @@ async function comoApk(p: Page, version: { hayNueva: boolean } | null) {
         PluginHeaders: [
           metodos('Actualizaciones', ['revisar', 'actualizar', 'descargar', 'avisosPermitidos', 'abrirAjustesDeAvisos', 'removeListener'], ['addListener']),
           metodos('App', ['getInfo', 'minimizeApp', 'removeListener'], ['addListener']),
+          metodos('Lector', ['leer']),
           metodos('Recordatorios', ['programar']),
           metodos('SystemBars', ['setStyle']),
           metodos('NativeBiometric', ['isAvailable', 'verifyIdentity']),
@@ -27,6 +32,10 @@ async function comoApk(p: Page, version: { hayNueva: boolean } | null) {
           if (metodo === 'setStyle') { const { bar, style } = datos as { bar: string; style: string }; Object.assign(window, { [`barra${bar}`]: style }) }
           llamadas.push(`${plugin}.${metodo}`)
           if (metodo === 'actualizar') return new Promise((_, no) => Object.assign(window, { fallar: (m: string) => no(new Error(m)) }))
+          if (metodo === 'leer') {
+            Object.assign(window, { imagen: (datos as { imagen: string }).imagen })
+            return { lineas: (window as unknown as { lineas: unknown[] }).lineas }
+          }
           const r = respuestas[`${plugin}.${metodo}`]
           if (r === null) throw new Error('sin conexión')
           return r ?? {}
@@ -124,4 +133,73 @@ test('APK: la hora se lee sobre el verde de Inicio y sobre el fondo claro', asyn
   await expect.poll(hora).toBe('LIGHT') // letras negras
   await p.getByRole('button', { name: 'Cambiar a modo oscuro' }).click()
   await expect.poll(hora).toBe('DARK')
+})
+
+test('APK: la foto de una factura se convierte en un gasto, después de revisarla', async ({ page: p }) => {
+  const errores: string[] = []
+  p.on('pageerror', (e) => errores.push(e.message))
+  await comoApk(p, { hayNueva: false })
+  await p.clock.setFixedTime(new Date('2026-12-23T10:00:00'))
+  const lee = (lineas: unknown[]) => p.evaluate((l) => { Object.assign(window, { lineas: l }) }, lineas)
+  const boton = (nombre: string) => p.getByRole('button', { name: nombre, exact: true })
+  const foto = async (n: string) => { if (process.env.FOTOS) { await p.waitForTimeout(400); await p.screenshot({ path: `${process.env.FOTOS}/foto-${n}.png` }) } }
+  // Un QR cualquiera hace de foto; el texto lo pone el Android de mentira
+  const imagen = async (texto: string) => ({ name: 'foto.png', mimeType: 'image/png', buffer: await QRCode.toBuffer(texto, { width: 600, margin: 6 }) })
+  await p.goto('/')
+  await boton('Escribir mi saldo').click()
+  await p.getByRole('dialog').getByPlaceholder('0').fill('5000')
+  await boton('Guardar saldo').click()
+
+  await p.getByRole('button', { name: /^Escanear/ }).click()
+  await foto('inicio')
+  const camara = p.getByLabel('Tomar foto')
+  await expect(camara).toHaveAttribute('capture', 'environment')
+  await lee([])
+  await camara.setInputFiles(await imagen('hola'))
+  await expect(p.getByRole('alert')).toContainText('No encontré texto')
+  await camara.setInputFiles({ name: 'rota.png', mimeType: 'image/png', buffer: Buffer.from('nada') })
+  await expect(p.getByRole('alert')).toContainText('No se pudo abrir la foto')
+
+  await lee(LEIDAS['super-girada']!)
+  await camara.setInputFiles(await imagen('hola'))
+  const hoja = p.getByRole('dialog', { name: 'Revisa la factura' })
+  await expect(hoja.getByLabel('Total')).toHaveValue('1250.10')
+  await expect(hoja.getByLabel('Comercio')).toHaveValue('Supermercado El Ahorro')
+  await expect(hoja.getByLabel('Fecha')).toHaveValue('2026-12-21')
+  await expect(hoja.getByRole('button', { name: 'Comida', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(hoja.getByRole('button', { name: 'Efectivo', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  expect(await p.evaluate(() => (window as unknown as { imagen: string }).imagen.startsWith('/9j/'))).toBe(true) // JPEG
+  await foto('revisar')
+  await p.setViewportSize({ width: 320, height: 640 })
+  expect(await hoja.evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(0)
+  await p.setViewportSize({ width: 375, height: 812 })
+  await boton('Registrar gasto').click()
+  await expect(p.locator('.mensaje')).toContainText('RD$1,250.10 en Supermercado El Ahorro')
+
+  // La misma otra vez: avisa. Y se puede elegir otro monto de la factura
+  await p.getByRole('button', { name: /^Escanear/ }).click()
+  await p.getByLabel('Elegir una foto').setInputFiles(await imagen('hola'))
+  await expect(p.getByRole('alert')).toContainText('Parece que ya la registraste')
+  await expect(boton('Registrar de todos modos')).toBeVisible()
+  await hoja.getByRole('button', { name: 'RD$1,116', exact: true }).click()
+  await expect(hoja.getByLabel('Total')).toHaveValue('1116')
+
+  // Sin total: lo pide en vez de inventarlo
+  await boton('Tomar otra foto').click()
+  await lee(LEIDAS['gasolina-girada']!)
+  await camara.setInputFiles(await imagen('hola'))
+  await expect(p.getByText('No encontré el total: escríbelo.')).toBeVisible()
+  await expect(boton('Registrar gasto')).toBeDisabled()
+  await foto('sin-total')
+
+  // Factura electrónica: el total sale del QR, no del texto
+  await boton('Tomar otra foto').click()
+  await camara.setInputFiles(await imagen('https://fc.dgii.gov.do/eCF/ConsultaTimbreFC?RncEmisor=101000222&ENCF=E320000000009&MontoTotal=1500.67&CodigoSeguridad=abc123'))
+  await expect(hoja.getByLabel('Total')).toHaveValue('1500.67')
+  await expect(p.getByText('No encontré el total')).toHaveCount(0)
+  await boton('Registrar gasto').click()
+  await expect(p.locator('[data-cifra]')).toBeVisible()
+  await p.goto('/lista')
+  await expect(p.getByText('Estacion Texaco Churchill')).toBeVisible()
+  expect(errores).toEqual([])
 })

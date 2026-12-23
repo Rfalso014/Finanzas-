@@ -9,6 +9,7 @@ import { formatear } from '../dominio/dinero'
 import type { Factura } from '../dominio/factura'
 import { hoy as fechaHoy, mesDe, type Fecha, type Mes } from '../dominio/fechas'
 import { puedesGastar } from '../dominio/plan'
+import type { Recibo } from '../dominio/recibo'
 import { nombreCategoria, PRINCIPAL, type Deuda, type Esperado, type Meta, type Movimiento, type PagoFijo, type Presupuesto, type Regla } from '../dominio/tipos'
 
 /** Qué panel está abierto y con qué datos. */
@@ -27,6 +28,7 @@ export type HojaAbierta =
   | { tipo: 'limite'; categoria?: string }
   | { tipo: 'saldo' }
   | { tipo: 'escanear' }
+  | { tipo: 'recibo'; recibo: Recibo; foto: Blob }
   | { tipo: 'factura'; id: string }
   | { tipo: 'pin' }
   | { tipo: 'guardarCopia' }

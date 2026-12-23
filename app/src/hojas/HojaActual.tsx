@@ -5,6 +5,7 @@ import { HojaEscanear } from './HojaEscanear'
 import { HojaFactura } from './HojaFactura'
 import { HojaInstalar } from './HojaInstalar'
 import { HojaMovimiento } from './HojaMovimiento'
+import { HojaRecibo } from './HojaRecibo'
 import { HojaSalario } from './HojaSalario'
 import { HojaGuardarCopia, HojaLimite, HojaPin, HojaRegla, HojaRestaurar, HojaSaldo } from './HojasAjustes'
 import { HojaMeta } from './HojasMeta'
@@ -28,6 +29,7 @@ export function HojaActual() {
     case 'limite': return <HojaLimite categoria={h.categoria} />
     case 'saldo': return <HojaSaldo />
     case 'escanear': return <HojaEscanear />
+    case 'recibo': return <HojaRecibo recibo={h.recibo} foto={h.foto} />
     case 'factura': return <HojaFactura id={h.id} />
     case 'pin': return <HojaPin />
     case 'guardarCopia': return <HojaGuardarCopia />

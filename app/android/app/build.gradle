@@ -25,6 +25,8 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode publicada.codigo
         versionName publicada.nombre
+        // Los teléfonos usan uno de estos dos procesadores. Los demás solo aumentarían la descarga.
+        ndk { abiFilters "arm64-v8a", "armeabi-v7a" }
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -32,6 +34,8 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Comprime el lector dentro del APK: la descarga es mucho más pequeña.
+    packaging { jniLibs { useLegacyPackaging = true } }
     signingConfigs {
         if (firma.archivo) {
             release {
@@ -60,6 +64,8 @@ dependencies {
     implementation project(':capacitor-android')
     // Tareas periódicas en segundo plano
     implementation "androidx.work:work-runtime:2.12.0"
+    // Leer el texto de las facturas. Es la variante con el modelo incluido: no descarga nada.
+    implementation "com.google.mlkit:text-recognition:16.0.1"
     testImplementation "org.json:json:20250517"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"

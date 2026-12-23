@@ -35,7 +35,7 @@ export function Mas() {
         <div className="lineas">
           <Ir icono="comparar" color={MORADO} titulo="Comparar meses" texto="En qué subió y en qué bajó" alTocar={() => navegar('/comparar')} />
           <Ir icono="alcanza" color={ROJO} titulo="¿Me alcanza?" texto="Pruébalo antes de comprar" alTocar={() => navegar('/alcanza')} />
-          <Ir icono="escanear" color={ROSA} titulo="Escanear factura" texto="Se llena sola" alTocar={() => abrir({ tipo: 'escanear' })} />
+          <Ir icono="escanear" color={ROSA} titulo="Escanear factura" texto="Toma una foto y se llena sola" alTocar={() => abrir({ tipo: 'escanear' })} />
         </div>
       </section>
       <section>

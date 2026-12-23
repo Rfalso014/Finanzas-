@@ -1,9 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { ROSA } from '../componentes/colores'
+import { Insignia } from '../componentes/Controles'
 import { Hoja } from '../componentes/Hoja'
 import { recibirFactura } from '../datos/facturas'
 import type { FacturaRecibida } from '../dominio/factura'
 import { leerFactura, Lector } from '../dominio/qr'
 import { useApp } from '../estado/contexto'
+import { leerFoto } from '../nativo/lector'
+import { esNativa } from '../nativo/nativo'
 
 type Detector = (video: HTMLVideoElement) => Promise<string | undefined>
 
@@ -27,7 +31,54 @@ async function crearDetector(): Promise<Detector> {
   }
 }
 
+/** Foto de la factura. Los códigos del lector de Windows quedan como segunda opción. */
 export function HojaEscanear() {
+  const { hoy, abrir, cerrar } = useApp()
+  const [codigos, setCodigos] = useState(!esNativa) // fuera del APK no hay lector de fotos
+  const [leyendo, setLeyendo] = useState(false)
+  const [error, setError] = useState('')
+  // Si cierras la hoja mientras lee, el resultado ya no debe abrir nada.
+  const abierta = useRef(true)
+  useEffect(() => { abierta.current = true; return () => { abierta.current = false } }, [])
+  if (codigos) return <HojaCodigos />
+
+  const elegir = async (e: ChangeEvent<HTMLInputElement>) => {
+    const foto = e.target.files?.[0]
+    e.target.value = '' // permite elegir otra vez la misma
+    if (!foto) return
+    setError('')
+    setLeyendo(true)
+    try {
+      const recibo = await leerFoto(foto, hoy)
+      if (abierta.current) abrir({ tipo: 'recibo', recibo, foto })
+    } catch (x) {
+      setLeyendo(false)
+      setError(x instanceof Error && x.message ? x.message : 'No se pudo leer la foto.')
+    }
+  }
+  const boton = (texto: string, clase: string, camara: boolean) => (
+    <label className={`${clase} boton-archivo`} aria-disabled={leyendo}>
+      {texto}<input type="file" accept="image/*" {...(camara && { capture: 'environment' as const })} disabled={leyendo} onChange={(e) => void elegir(e)} />
+    </label>
+  )
+  return (
+    <Hoja titulo="Escanear factura" alCerrar={cerrar}>
+      <div className="formulario">
+        <div style={{ textAlign: 'center' }}>
+          <span style={{ display: 'inline-flex', marginBottom: 8 }}><Insignia icono="factura" color={ROSA} /></span>
+          <p role="status"><b>{leyendo ? 'Leyendo la factura…' : 'Toma una foto y se llena sola'}</b></p>
+          <p className="tenue">Estira la factura, busca buena luz y que se vea completa. La foto no sale de tu teléfono ni se guarda en la app.</p>
+        </div>
+        {error && <p className="error" role="alert">{error}</p>}
+        {boton('Tomar foto', 'boton-primario', true)}
+        {boton('Elegir una foto', 'boton-suave', false)}
+        <button type="button" className="boton-texto" disabled={leyendo} onClick={() => setCodigos(true)}>Usar un código de la PC</button>
+      </div>
+    </Hoja>
+  )
+}
+
+function HojaCodigos() {
   const { abrir, cerrar } = useApp()
   const video = useRef<HTMLVideoElement>(null)
   const [estado, setEstado] = useState('Abriendo la cámara…')
@@ -80,6 +131,7 @@ export function HojaEscanear() {
   return (
     <Hoja titulo="Escanear factura" alCerrar={cerrar}>
       <div className="formulario">
+        {!esNativa && <p className="pista">Para leer la foto de una factura de papel hace falta la app de Android. Aquí solo se leen los códigos del lector de Windows.</p>}
         {!sinCamara && <video ref={video} muted playsInline aria-label="Vista de la cámara" style={{ width: '100%', height: 340, objectFit: 'cover', borderRadius: 24, background: '#0b1720' }} />}
         {sinCamara && <p className="pista">No se pudo usar la cámara. Permítela en los ajustes del teléfono o importa el archivo.</p>}
         {estado && <p role="status">{estado}</p>}

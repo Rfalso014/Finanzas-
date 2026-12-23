@@ -102,6 +102,11 @@ button:disabled { cursor: default; }
 }
 .boton-primario { background: var(--acento); color: var(--sobre-acento); }
 .boton-primario:disabled { opacity: 0.45; }
+/* Botón que abre la cámara o la galería: la entrada de archivo ocupa todo el botón, sin verse. */
+.boton-archivo { position: relative; display: grid; place-items: center; overflow: hidden; }
+.boton-archivo[aria-disabled='true'] { opacity: 0.45; }
+.boton-archivo:focus-within { outline: 3px solid var(--acento); outline-offset: 2px; }
+.boton-archivo input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .boton-suave, .boton-borde { background: var(--suave); }
 .fila-tarjeta > .boton-primario { padding: 0 16px; }
 .boton-peligro { background: var(--malo-suave); color: var(--malo); }
