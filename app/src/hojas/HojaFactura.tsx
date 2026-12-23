@@ -7,7 +7,7 @@ import { sugerirCategoria } from '../dominio/clasificar'
 import type { Factura } from '../dominio/factura'
 import { fechaLarga, mesDe } from '../dominio/fechas'
 import { gastadoEn } from '../dominio/presupuestos'
-import { CATEGORIAS_GASTO, METODOS, nombreCategoria } from '../dominio/tipos'
+import { METODOS, nombreCategoria } from '../dominio/tipos'
 import { useApp } from '../estado/contexto'
 
 /** Recién guardada, la factura tarda un instante en llegar a la pantalla: se espera a tenerla. */
@@ -17,7 +17,7 @@ export function HojaFactura({ id }: { id: string }) {
 }
 
 function Revision({ f }: { f: Factura }) {
-  const { movimientos, presupuestos, $, $real, cerrar, ejecutar } = useApp()
+  const { categorias: todas, movimientos, presupuestos, $, $real, cerrar, ejecutar } = useApp()
   const { id } = f
   const [modo, setModo] = useState<'categorias' | 'uno'>('categorias')
   const [categorias, setCategorias] = useState(() => f.lineas.map((l) => sugerirCategoria(l.descripcion)))
@@ -25,7 +25,7 @@ function Revision({ f }: { f: Factura }) {
   const [metodo, setMetodo] = useState<string>('Tarjeta')
 
   const gastos = agruparLineas(f, modo === 'uno' ? f.lineas.map(() => unica) : categorias)
-  const opciones = CATEGORIAS_GASTO.map((c) => <option key={c} value={c}>{nombreCategoria(c)}</option>)
+  const opciones = todas.map((c) => <option key={c} value={c}>{nombreCategoria(c)}</option>)
   const pasados = gastos.flatMap((g) => {
     const limite = presupuestos.find((p) => p.categoria === g.categoria)?.limite
     const exceso = limite ? gastadoEn(movimientos, mesDe(f.fecha), g.categoria) + g.monto - limite : 0

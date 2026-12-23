@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Campo, CampoMonto, Chips, Formulario } from '../componentes/Controles'
 import { Hoja } from '../componentes/Hoja'
+import { SelectorCategoria } from '../componentes/SelectorCategoria'
 import { crearMovimiento, editarMovimiento, eliminarMovimiento } from '../datos/movimientos'
 import { crearEsperado, crearRegla } from '../datos/recurrentes'
 import { aTexto, leerMonto } from '../dominio/dinero'
 import { fechaLarga, mesDe } from '../dominio/fechas'
 import { gastadoEn } from '../dominio/presupuestos'
-import { CATEGORIAS_GASTO, CATEGORIAS_INGRESO, FRECUENCIAS, METODOS, nombreCategoria, TIPOS_GASTO, type Frecuencia, type Movimiento } from '../dominio/tipos'
+import { FRECUENCIAS, METODOS, nombreCategoria, TIPOS_GASTO, type Frecuencia, type Movimiento } from '../dominio/tipos'
 import { useApp } from '../estado/contexto'
 
 export function HojaMovimiento({ clase, editar, inicial }: { clase: 'gasto' | 'ingreso'; editar?: Movimiento; inicial?: { monto: string; categoria: string; metodo?: string; descripcion?: string; fecha?: string } }) {
@@ -65,7 +66,7 @@ export function HojaMovimiento({ clase, editar, inicial }: { clase: 'gasto' | 'i
         </Campo>
         <div>
           <span className="rotulo">Categoría</span>
-          <Chips nombre="Categoría" opciones={esGasto ? CATEGORIAS_GASTO : CATEGORIAS_INGRESO} activos={[categoria as never]} texto={nombreCategoria} alElegir={setCategoria} />
+          <SelectorCategoria clase={clase} valor={categoria} alElegir={setCategoria} />
         </div>
         <div className={esGasto || !editar ? 'dos' : ''}>
           <Campo rotulo={recurrente ? 'Primer pago' : 'Fecha'}>

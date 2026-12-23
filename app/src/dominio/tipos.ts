@@ -12,7 +12,9 @@ export const CATEGORIAS_GASTO = [
 const CORTO: Record<string, string> = { Alimentación: 'Comida', Vivienda: 'Casa', Entretenimiento: 'Diversión', 'Compras personales': 'Compras', 'Trabajo independiente': 'Extra', Salario: 'Sueldo' }
 export const nombreCategoria = (c = 'Otros') => CORTO[c] ?? c
 export const CATEGORIAS_INGRESO = ['Salario', 'Trabajo independiente', 'Venta', 'Regalo', 'Otros'] as const
-export const METODOS = ['Efectivo', 'Tarjeta', 'Transferencia'] as const
+export const METODOS = ['Efectivo', 'Tarjeta'] as const
+/** Hasta la 1.7 existía "Transferencia". Lo guardado no se toca: se lee como tarjeta. */
+export const metodoActual = (m?: string | null) => (m === 'Transferencia' ? 'Tarjeta' : m || 'Efectivo')
 export const TIPOS_GASTO = ['Variable', 'Fijo'] as const
 export const FRECUENCIAS = ['Ocasional', 'Diario', 'Semanal', 'Quincenal', 'Mensual'] as const
 export type Frecuencia = (typeof FRECUENCIAS)[number]
@@ -51,7 +53,7 @@ export interface Movimiento {
   esperadoId?: string
   /** Factura de la que salió este movimiento. */
   facturaId?: string
-  /** "pago:mes" del pago fijo que cubre este gasto. */
+  /** "pago:mes" del gasto fijo que cubre este gasto. */
   pagoId?: string
   deudaId?: string
   creado: string

@@ -24,9 +24,9 @@ export function Mas() {
       <section>
         <h2>Mi dinero</h2>
         <div className="lineas">
-          <Ir icono="pagos" color={AZUL} titulo="Pagos fijos" texto={proximo ? `${proximo.pago.nombre}: ${cuandoVence(proximo.fecha, hoy).toLowerCase()}` : lista.length ? 'Todo pagado este mes' : 'Alquiler, Internet, luz…'} alTocar={() => navegar('/pagos')} />
+          <Ir icono="deudas" color={AMBAR} titulo="Deudas y préstamos" texto={pagar.length ? (pagar.length > 1 ? `Debes a ${pagar.length} personas` : `Le debes a ${pagar[0]!.nombre}`) : cobrar.length ? (cobrar.length > 1 ? `${cobrar.length} personas te deben` : `${cobrar[0]!.nombre} te debe`) : 'Lo que debes y lo que te deben'} alTocar={() => navegar('/deudas')} />
+          <Ir icono="pagos" color={AZUL} titulo="Gastos fijos" texto={proximo ? `${proximo.pago.nombre}: ${cuandoVence(proximo.fecha, hoy).toLowerCase()}` : lista.length ? 'Todo pagado este mes' : 'Alquiler, Internet, luz…'} alTocar={() => navegar('/pagos')} />
           <Ir icono="ingreso" color={VERDE} titulo="Ingresos" texto={llega ? `${llega.descripcion}: ${llega.fecha <= hoy ? 'confirma si llegó' : fechaCorta(llega.fecha)}` : 'Lo que recibes'} alTocar={() => navegar('/ingresos')} />
-          <Ir icono="deudas" color={AMBAR} titulo="Deudas y préstamos" texto={cobrar.length ? (cobrar.length > 1 ? `${cobrar.length} personas te deben` : `${cobrar[0]!.nombre} te debe`) : pagar.length ? 'Tienes deudas por pagar' : 'Quién debe a quién'} alTocar={() => navegar('/deudas')} />
           <Ir icono="limites" color={NARANJA} titulo="Límites" texto={frase?.texto ?? 'Lo máximo que quieres gastar'} clase={frase && frase.nivel !== 'bien' ? 'ojo' : ''} alTocar={() => navegar('/limites')} />
         </div>
       </section>

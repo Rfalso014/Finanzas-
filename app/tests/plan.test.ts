@@ -20,7 +20,7 @@ const resumen = async () => resumir(await movs(), `${M}-01`, H)
 const pago = (p: Partial<PagoFijo> = {}) => ({ nombre: 'Internet', monto: 180000, dia: 31, categoria: 'Servicios', metodo: 'Tarjeta', ...p })
 beforeEach(async () => { await bd.delete(); await bd.open() })
 
-describe('pagos fijos', () => {
+describe('gastos fijos', () => {
   it('se restan de lo que puedes gastar y, al pagarlos, se vuelven gasto', async () => {
     await guardarApertura(1000000)
     const id = await guardarPago(pago())
@@ -172,7 +172,7 @@ describe('actualizar desde la 1.1 no pierde nada', () => {
   })
 })
 
-it('un gasto normal no toca los pagos fijos', async () => {
+it('un gasto normal no toca los gastos fijos', async () => {
   const id = await guardarPago(pago({ dia: diaDe(finDeMes(M)) }))
   await crearMovimiento({ tipo: 'gasto', monto: 100, fecha: H, descripcion: 'Internet', categoria: 'Servicios' })
   expect(pagosDelMes([(await bd.pagos.get(id))!], await movs(), M)[0]!.pagado).toBe(false)

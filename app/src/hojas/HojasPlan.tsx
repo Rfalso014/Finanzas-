@@ -1,19 +1,22 @@
 import { useState } from 'react'
 import { Campo, CampoMonto, Chips, Formulario, Interruptor } from '../componentes/Controles'
 import { Hoja } from '../componentes/Hoja'
+import { SelectorCategoria } from '../componentes/SelectorCategoria'
 import { abonar, eliminarDeuda, guardarDeuda } from '../datos/deudas'
+import { guardarMeta } from '../datos/metas'
 import { eliminarMovimiento } from '../datos/movimientos'
 import { eliminarPago, guardarPago, primerMes } from '../datos/pagos'
+import { saldo } from '../dominio/contabilidad'
 import { aTexto, leerMonto } from '../dominio/dinero'
 import { nombreMes } from '../dominio/fechas'
 import { abonado } from '../dominio/plan'
-import { CATEGORIAS_GASTO, METODOS, nombreCategoria, type Deuda, type PagoFijo } from '../dominio/tipos'
+import { METODOS, type Deuda, type PagoFijo } from '../dominio/tipos'
 import { useApp } from '../estado/contexto'
 
-export function HojaPago({ pago }: { pago?: PagoFijo }) {
+export function HojaPago({ pago, inicial }: { pago?: PagoFijo; inicial?: { monto: string; nombre: string } }) {
   const { mes, cerrar, ejecutar } = useApp()
-  const [nombre, setNombre] = useState(pago?.nombre ?? '')
-  const [monto, setMonto] = useState(pago ? aTexto(pago.monto) : '')
+  const [nombre, setNombre] = useState(pago?.nombre ?? inicial?.nombre ?? '')
+  const [monto, setMonto] = useState(pago ? aTexto(pago.monto) : inicial?.monto ?? '')
   const [dia, setDia] = useState(pago ? String(pago.dia) : '')
   const [categoria, setCategoria] = useState(pago?.categoria ?? 'Servicios')
   const [metodo, setMetodo] = useState(pago?.metodo ?? 'Efectivo')
@@ -21,28 +24,26 @@ export function HojaPago({ pago }: { pago?: PagoFijo }) {
   const diaValido = d >= 1 && d <= 31
   const desde = pago?.desde ?? (diaValido ? primerMes(d) : mes)
   return (
-    <Hoja titulo={pago ? 'Editar pago fijo' : 'Nuevo pago fijo'} alCerrar={cerrar}>
-      <Formulario boton={pago ? 'Guardar cambios' : 'Crear pago fijo'} listo={!!nombre.trim() && !!leerMonto(monto) && diaValido}
+    <Hoja titulo={pago ? 'Editar gasto fijo' : 'Nuevo gasto fijo'} alCerrar={cerrar}>
+      <Formulario boton={pago ? 'Guardar cambios' : 'Crear gasto fijo'} listo={!!nombre.trim() && !!leerMonto(monto) && diaValido}
         alEnviar={() => ejecutar(() => guardarPago({ nombre, monto: leerMonto(monto) ?? 0, dia: d, categoria, metodo }, pago?.id), `${nombre.trim()} guardado.`)}>
         <CampoMonto rotulo="Cuánto pagas cada mes" valor={monto} alCambiar={setMonto} />
-        <Campo rotulo="Nombre del pago"><input value={nombre} maxLength={40} placeholder="Ej.: Internet" onChange={(e) => setNombre(e.target.value)} /></Campo>
-        <div className="dos">
-          <Campo rotulo="Día del mes"><input inputMode="numeric" autoComplete="off" maxLength={2} placeholder="1 a 31" value={dia} onChange={(e) => setDia(e.target.value.replace(/\D/g, ''))} /></Campo>
-          <Campo rotulo="Categoría"><select value={categoria} onChange={(e) => setCategoria(e.target.value)}>{CATEGORIAS_GASTO.map((c) => <option key={c} value={c}>{nombreCategoria(c)}</option>)}</select></Campo>
-        </div>
+        <Campo rotulo="Nombre del gasto"><input value={nombre} maxLength={40} placeholder="Ej.: Internet" onChange={(e) => setNombre(e.target.value)} /></Campo>
+        <Campo rotulo="Día del mes"><input inputMode="numeric" autoComplete="off" maxLength={2} placeholder="1 a 31" value={dia} onChange={(e) => setDia(e.target.value.replace(/\D/g, ''))} /></Campo>
+        <div><span className="rotulo">Categoría</span><SelectorCategoria valor={categoria} alElegir={setCategoria} /></div>
         <div><span className="rotulo">Se paga con</span><Chips nombre="Se paga con" opciones={METODOS} activos={[metodo as never]} alElegir={setMetodo} /></div>
         {d > 31 && <p className="error" role="alert">El día debe estar entre 1 y 31.</p>}
         <p className="pista">{desde > mes ? `Empieza a contar en ${nombreMes(desde)}, porque el día ${d} de este mes ya pasó.` : 'Se resta de lo que puedes gastar hasta que lo marques como pagado.'}{d > 28 && ' En los meses más cortos será el último día.'}</p>
-        {pago && <button type="button" className="boton-peligro" onClick={() => void ejecutar(() => eliminarPago(pago.id), `${pago.nombre} eliminado.`, () => eliminarPago(pago.id, false))}>Eliminar pago fijo</button>}
+        {pago && <button type="button" className="boton-peligro" onClick={() => void ejecutar(() => eliminarPago(pago.id), `${pago.nombre} eliminado.`, () => eliminarPago(pago.id, false))}>Eliminar gasto fijo</button>}
       </Formulario>
     </Hoja>
   )
 }
 
-export function HojaDeuda({ lado, deuda }: { lado: Deuda['lado']; deuda?: Deuda }) {
+export function HojaDeuda({ lado, deuda, monto: inicial = '' }: { lado: Deuda['lado']; deuda?: Deuda; monto?: string }) {
   const { cerrar, ejecutar } = useApp()
   const [nombre, setNombre] = useState(deuda?.nombre ?? '')
-  const [monto, setMonto] = useState(deuda ? aTexto(deuda.total) : '')
+  const [monto, setMonto] = useState(deuda ? aTexto(deuda.total) : inicial)
   const [nota, setNota] = useState(deuda?.nota ?? '')
   const [mueve, setMueve] = useState(false)
   const cobro = lado === 'cobrar'
@@ -60,9 +61,9 @@ export function HojaDeuda({ lado, deuda }: { lado: Deuda['lado']; deuda?: Deuda 
   )
 }
 
-export function HojaAbono({ deuda }: { deuda: Deuda }) {
+export function HojaAbono({ deuda, monto: inicial = '' }: { deuda: Deuda; monto?: string }) {
   const { movimientos, disponible, $, $real, cerrar, ejecutar } = useApp()
-  const [monto, setMonto] = useState('')
+  const [monto, setMonto] = useState(inicial)
   const n = leerMonto(monto) ?? 0
   const falta = deuda.total - abonado(deuda, movimientos)
   const cobro = deuda.lado === 'cobrar'
@@ -79,14 +80,33 @@ export function HojaAbono({ deuda }: { deuda: Deuda }) {
 
 const PAPEL = ['#d99a00', '#8a63e0', '#2f86eb', '#dd4f93', '#12a071']
 
-export function HojaFiesta({ nombre }: { nombre: string }) {
-  const { cerrar } = useApp()
+/** Aparece al completar una meta y cada vez que guardas de más en ella. */
+export function HojaFiesta({ metaId, primera = false }: { metaId: string; primera?: boolean }) {
+  const { metas, movimientos, $, cerrar, ejecutar } = useApp()
+  const meta = metas.find((m) => m.id === metaId)
+  const guardado = saldo(movimientos, metaId)
+  const [nueva, setNueva] = useState(aTexto(guardado))
+  if (!meta) return null
+  const extra = guardado - meta.objetivo
+  const n = leerMonto(nueva) ?? 0
+  const { nombre, fechaLimite, descripcion, imagen, objetivo } = meta
   return (
-    <Hoja titulo="¡Meta cumplida!" alCerrar={cerrar}>
-      <div className="confeti" aria-hidden="true">
-        {Array.from({ length: 34 }, (_, i) => <i key={i} style={{ left: `${(i * i * 53 + i * 97) % 100}%`, width: 9 + (i % 3) * 3, height: 9 + (i % 3) * 3, borderRadius: i % 3 ? 3 : '50%', background: PAPEL[i % PAPEL.length], animationDuration: `${1 + (i % 5) * 0.25}s` }} />)}
-      </div>
-      <div className="formulario"><p>Ya reuniste todo para <b>{nombre}</b>. Cuando lo vayas a usar, toca «Sacar» en la meta y registra el gasto.</p><button type="button" className="boton-primario" onClick={cerrar}>Seguir</button></div>
+    <Hoja titulo="¡Logrado!" alCerrar={cerrar}>
+      {primera && (
+        <div className="confeti" aria-hidden="true">
+          {Array.from({ length: 34 }, (_, i) => <i key={i} style={{ left: `${(i * i * 53 + i * 97) % 100}%`, width: 9 + (i % 3) * 3, height: 9 + (i % 3) * 3, borderRadius: i % 3 ? 3 : '50%', background: PAPEL[i % PAPEL.length], animationDuration: `${1 + (i % 5) * 0.25}s` }} />)}
+        </div>
+      )}
+      {extra > 0 ? (
+        <Formulario boton="Subir la meta" listo={n > objetivo} alEnviar={() => ejecutar(() => guardarMeta({ nombre, fechaLimite, descripcion, imagen, objetivo: n }, metaId), `La meta de ${nombre} ahora es de ${$(n)}.`)}>
+          <p>{primera ? <>Ya reuniste todo para <b>{nombre}</b> y tienes <b>{$(extra)} extra</b>.</> : <>Tienes <b>{$(extra)} extra</b> en <b>{nombre}</b>.</>}</p>
+          <p>¿Quieres subir la cantidad de la meta? Ahora es de {$(objetivo)}.</p>
+          <CampoMonto rotulo="Nueva cantidad" valor={nueva} alCambiar={setNueva} />
+          <button type="button" className="boton-suave" onClick={cerrar}>Dejarla así</button>
+        </Formulario>
+      ) : (
+        <div className="formulario"><p>Ya reuniste todo para <b>{nombre}</b>. Cuando lo vayas a usar, toca «Sacar» en la meta y registra el gasto. También puedes seguir guardando: se contará como extra.</p><button type="button" className="boton-primario" onClick={cerrar}>Seguir</button></div>
+      )}
     </Hoja>
   )
 }

@@ -97,7 +97,7 @@ export function Gastos() {
           <div className="dato"><span>{r.ahorro < 0 ? 'Retirado de metas' : 'Apartado a metas'}</span><span>{r.ahorro < 0 ? '+' : '−'}{$(Math.abs(r.ahorro))}</span></div>
           {r.deudas !== 0 && <div className="dato"><span>Préstamos y abonos</span><span>{r.deudas < 0 ? '−' : '+'}{$(Math.abs(r.deudas))}</span></div>}
           <div className="dato total"><span>{actual ? 'Dinero disponible' : 'Saldo al terminar'}</span><span>{$(r.saldoFinal)}</span></div>
-          {falta > 0 && <><div className="dato"><span>Pagos fijos que faltan</span><span>−{$(falta)}</span></div><div className="dato total"><span>Puedes gastar</span><span>{$(libre)}</span></div></>}
+          {falta > 0 && <><div className="dato"><span>Gastos fijos que faltan</span><span>−{$(falta)}</span></div><div className="dato total"><span>Puedes gastar</span><span>{$(libre)}</span></div></>}
         </Desplegable>
       </div>
     </Pantalla>

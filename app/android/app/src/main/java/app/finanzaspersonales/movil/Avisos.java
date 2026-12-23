@@ -13,7 +13,7 @@ import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.pm.PackageInfoCompat;
 
-/** Notificaciones: versión nueva y pagos fijos por vencer. */
+/** Notificaciones: versión nueva y gastos fijos por vencer. */
 final class Avisos {
 
     private static final String CANAL = "actualizaciones";
@@ -87,7 +87,7 @@ final class Avisos {
     static void notificarPago(Context c, int id, String titulo, String texto) {
         if (!permitidos(c)) return;
         NotificationManager gestor = c.getSystemService(NotificationManager.class);
-        gestor.createNotificationChannel(new NotificationChannel(CANAL_PAGOS, "Pagos fijos", NotificationManager.IMPORTANCE_DEFAULT));
+        gestor.createNotificationChannel(new NotificationChannel(CANAL_PAGOS, "Gastos fijos", NotificationManager.IMPORTANCE_DEFAULT));
 
         PendingIntent alTocar = abrirApp(c, 1);
         gestor.notify(id, new NotificationCompat.Builder(c, CANAL_PAGOS)

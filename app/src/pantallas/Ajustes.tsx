@@ -37,7 +37,7 @@ export function Ajustes() {
       <section>
         <h2>Avisos y preferencias</h2>
         <Interruptor nombre="Avisos de límites" detalle="Aparecen al registrar un gasto y en Inicio" activo={ajustes.avisos} alCambiar={() => guardarAjuste('avisos', !ajustes.avisos)} />
-        {esNativa && <Interruptor nombre="Recordar pagos fijos" detalle="Notificación el día antes y el mismo día, a las 9 a. m." activo={ajustes.avisosPagos} alCambiar={() => guardarAjuste('avisosPagos', !ajustes.avisosPagos)} />}
+        {esNativa && <Interruptor nombre="Recordar gastos fijos" detalle="Notificación el día antes y el mismo día, a las 9 a. m." activo={ajustes.avisosPagos} alCambiar={() => guardarAjuste('avisosPagos', !ajustes.avisosPagos)} />}
         <Interruptor nombre="Ocultar montos" detalle="Muestra puntos en lugar de cifras" activo={ajustes.ocultarMontos} alCambiar={() => guardarAjuste('ocultarMontos', !ajustes.ocultarMontos)} />
         <Interruptor nombre="Sumar ingresos en su fecha" detalle="Si está apagado, los confirmas tú" activo={ajustes.ingresosAutomaticos} alCambiar={() => guardarAjuste('ingresosAutomaticos', !ajustes.ingresosAutomaticos)} />
       </section>
@@ -86,6 +86,8 @@ export function Ajustes() {
           <button type="button" className="boton-borde" onClick={() => abrir({ tipo: 'restaurar' })}>Restaurar</button>
         </div>
       </section>
+
+      {esNativa && <p className="tenue" style={{ marginTop: -12 }}>Android también puede guardar tus datos en tu cuenta de Google, cifrados con el bloqueo de tu pantalla. Se activa en los Ajustes del teléfono, en «Copia de seguridad», y sirve para recuperarlos si reinstalas la app.</p>}
 
       <Ir icono="reloj" color={MORADO} titulo="Historial de cambios" texto="Todo lo creado, editado y eliminado" alTocar={() => navegar('/historial')} />
 

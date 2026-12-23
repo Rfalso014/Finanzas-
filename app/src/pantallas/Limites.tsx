@@ -1,16 +1,18 @@
 import { Pantalla } from '../componentes/Cabecera'
 import { colorCategoria, NARANJA } from '../componentes/colores'
-import { Insignia, Progreso } from '../componentes/Controles'
+import { Insignia, Ir, Progreso } from '../componentes/Controles'
 import { iconoCategoria } from '../componentes/Icono'
 import { Vacio } from '../componentes/Vacio'
-import { estadoPresupuestos, fraseDeLimites, nivelDe, textoNivel } from '../dominio/presupuestos'
-import { CATEGORIAS_GASTO, GENERAL, nombreCategoria } from '../dominio/tipos'
+import { estadoPresupuestos, fraseDeLimites, gastadoEn, nivelDe, textoNivel } from '../dominio/presupuestos'
+import { GENERAL, nombreCategoria } from '../dominio/tipos'
 import { useApp } from '../estado/contexto'
 
 export function Limites() {
-  const { presupuestos, movimientos, mes, ajustes, $, abrir } = useApp()
+  const { presupuestos, categorias, movimientos, mes, ajustes, $, abrir } = useApp()
   const estados = estadoPresupuestos(presupuestos, movimientos, mes)
   const frase = fraseDeLimites(estados, ajustes.umbrales)
+  // Lo que ya gastaste en categorías sin límite, para que ninguna pase desapercibida.
+  const sueltas = categorias.map((c) => ({ c, monto: gastadoEn(movimientos, mes, c) })).filter((x) => x.monto > 0 && !presupuestos.some((p) => p.categoria === x.c)).sort((a, b) => b.monto - a.monto)
   return (
     <Pantalla titulo="Límites" volver="/mas">
       {!frase ? <Vacio icono="limites" titulo="Pon tu primer límite" texto="Elige cuánto quieres gastar como máximo al mes y te avisaremos antes de llegar." /> : (
@@ -33,7 +35,13 @@ export function Limites() {
           )
         })}
       </div>
-      {presupuestos.length <= CATEGORIAS_GASTO.length && <button type="button" className={frase ? 'boton-suave' : 'boton-primario'} onClick={() => abrir({ tipo: 'limite' })}>Agregar límite</button>}
+      {sueltas.length > 0 && (
+        <section>
+          <h2>Sin límite</h2>
+          <div className="lineas">{sueltas.map(({ c, monto }) => <Ir key={c} icono={iconoCategoria(c)} color={colorCategoria(c)} titulo={nombreCategoria(c)} texto={`Llevas ${$(monto)} este mes`} alTocar={() => abrir({ tipo: 'limite', categoria: c })} />)}</div>
+        </section>
+      )}
+      <button type="button" className={frase ? 'boton-suave' : 'boton-primario'} onClick={() => abrir({ tipo: 'limite' })}>Agregar límite</button>
     </Pantalla>
   )
 }

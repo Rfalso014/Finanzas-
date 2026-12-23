@@ -22,7 +22,7 @@ export function guardarPago(d: DatosPago, id?: string): Promise<string> {
       desde: antes?.desde ?? primerMes(d.dia), creado: antes?.creado ?? new Date().toISOString(),
     }
     await bd.pagos.put(pago)
-    await anotar(pago.id, `Pago fijo ${antes ? 'editado' : 'creado'}: ${pago.nombre}`, antes, pago)
+    await anotar(pago.id, `Gasto fijo ${antes ? 'editado' : 'creado'}: ${pago.nombre}`, antes, pago)
     return pago.id
   })
 }
@@ -34,7 +34,7 @@ export function eliminarPago(id: string, eliminar = true): Promise<void> {
     if (!p || !!p.eliminado === eliminar) return
     const { eliminado: _, ...vivo } = p
     await bd.pagos.put(eliminar ? { ...p, eliminado: new Date().toISOString() } : vivo)
-    await anotar(id, `Pago fijo ${eliminar ? 'eliminado' : 'recuperado'}: ${p.nombre}`)
+    await anotar(id, `Gasto fijo ${eliminar ? 'eliminado' : 'recuperado'}: ${p.nombre}`)
   })
 }
 

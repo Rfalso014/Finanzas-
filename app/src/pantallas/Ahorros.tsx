@@ -57,11 +57,12 @@ export function Ahorros() {
           return (
             <Desplegable key={m.id} inicio={<Avance parte={parte} color={COLORES_META[i % COLORES_META.length]!} imagen={m.imagen} />} titulo={m.nombre} texto={fraseMeta(parte) + (cuando && `, ${cuando}`)} abierto={vista === m.id} alTocar={() => setAbierta(vista === m.id ? '' : m.id)}>
               {m.descripcion && <p className="tenue">{m.descripcion}</p>}
-              <div className="cuadros"><div>Tienes<b>{$(guardado)}</b></div><div>{falta > 0 ? 'Faltan' : 'Meta de'}<b>{$(falta > 0 ? falta : m.objetivo)}</b></div></div>
+              <div className="cuadros"><div>Tienes<b>{$(guardado)}</b></div><div>{falta > 0 ? 'Faltan' : falta < 0 ? 'Extra' : 'Meta de'}<b>{$(falta ? Math.abs(falta) : m.objetivo)}</b></div></div>
               <div className="fila-botones">
                 {guardado > 0 && <button type="button" aria-label={`Sacar de ${m.nombre}`} className="boton-suave" onClick={() => abrir({ tipo: 'agregar', clase: 'ahorro', metaId: m.id, sacar: true })}>Sacar</button>}
-                {falta > 0 && <button type="button" aria-label={`Guardar en ${m.nombre}`} className="boton-primario" onClick={() => abrir({ tipo: 'agregar', clase: 'ahorro', metaId: m.id })}>Guardar</button>}
+                <button type="button" aria-label={`Guardar en ${m.nombre}`} className="boton-primario" onClick={() => abrir({ tipo: 'agregar', clase: 'ahorro', metaId: m.id })}>{falta > 0 ? 'Guardar' : 'Guardar extra'}</button>
               </div>
+              {falta < 0 && <button type="button" className="boton-texto" style={{ width: '100%' }} onClick={() => abrir({ tipo: 'fiesta', metaId: m.id })}>Subir la cantidad de la meta</button>}
               <button type="button" className="boton-texto" style={{ width: '100%', marginBottom: -12 }} onClick={() => abrir({ tipo: 'meta', meta: m })}>Editar meta</button>
             </Desplegable>
           )

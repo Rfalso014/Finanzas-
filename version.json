@@ -1,5 +1,5 @@
 {
-  "codigo": 8,
-  "nombre": "1.7",
-  "novedades": "La foto de la factura separa los productos: pon cada uno en su categoría, o toda la factura igual."
+  "codigo": 9,
+  "nombre": "1.8",
+  "novedades": "Lee mejor los productos de las facturas, crea tus propias categorías con «Otros», guarda extra en tus metas y encuentra los gastos fijos en Inicio."
 }

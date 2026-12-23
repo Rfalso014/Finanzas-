@@ -3,7 +3,8 @@ import type { Centavos } from './dinero'
 import { cuandoFue, mesDe, nombreMes, sumarDias, sumarMeses, type Fecha, type Mes } from './fechas'
 import { abonado, alDia, cuandoVence, pagosDelMes } from './plan'
 import { gastadoEn } from './presupuestos'
-import { CATEGORIAS_GASTO, GENERAL, nombreCategoria, type Deuda, type Meta, type Movimiento, type PagoFijo, type Presupuesto } from './tipos'
+import { categoriasGasto, llano } from './categorias'
+import { GENERAL, nombreCategoria, type Deuda, type Meta, type Movimiento, type PagoFijo, type Presupuesto } from './tipos'
 
 /**
  * El buscador de la app. No usa Internet ni inteligencia artificial: reconoce palabras
@@ -21,8 +22,7 @@ export interface DatosBusqueda {
 }
 export interface Hallazgo { titulo: string; valor?: string; pie?: string; movimientos: Movimiento[] }
 
-/** Minúsculas y sin tildes: "¿Cuánto gasté?" -> "cuanto gaste". */
-export const llano = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¿?¡!.,]/g, ' ').trim()
+export { llano }
 
 const VACIAS = new Set('cuanto cuanta cuantos cuantas cual cuales quien quienes que mis los las del por para con este esta mes ano tengo tenia hay una uno hoy ayer gaste gasto gastos gastado gastar llevo pasado total dinero'.split(' '))
 const OTROS_NOMBRES: Record<string, string> = {
@@ -54,7 +54,7 @@ export function buscar(consulta: string, d: DatosBusqueda): Hallazgo | null {
   const delMes = (m: Movimiento) => mesDe(m.fecha) === mes
   const hallar = (titulo: string, valor?: string, pie?: string, ms: Movimiento[] = []): Hallazgo => ({ titulo, valor, pie, movimientos: ms.slice(0, 30) })
 
-  const categoria = CATEGORIAS_GASTO.find((c) => claves.some((w) => OTROS_NOMBRES[w] === c || (w.length > 3 && (llano(c).startsWith(w) || llano(nombreCategoria(c)).startsWith(w)))))
+  const categoria = categoriasGasto(movimientos, presupuestos, pagos).find((c) => claves.some((w) => OTROS_NOMBRES[w] === c || (w.length > 3 && (llano(c).startsWith(w) || llano(nombreCategoria(c)).startsWith(w)))))
   const meta = metas.find((m) => tiene(m.nombre))
   const deuda = deudas.find((x) => tiene(x.nombre))
   const lista = pagosDelMes(pagos, movimientos, mesDe(hoy))
@@ -62,7 +62,7 @@ export function buscar(consulta: string, d: DatosBusqueda): Hallazgo | null {
   const resta = (x: Deuda) => x.total - abonado(x, movimientos)
 
   if (/queda|disponible|puedo gastar|saldo/.test(t) && !categoria)
-    return libre < 0 ? hallar('Este mes te faltan', $(-libre), 'Para cubrir tus pagos fijos.') : hallar('Este mes te quedan', $(libre), `Son ${$(alDia(libre, hoy))} al día.`)
+    return libre < 0 ? hallar('Este mes te faltan', $(-libre), 'Para cubrir tus gastos fijos.') : hallar('Este mes te quedan', $(libre), `Son ${$(alDia(libre, hoy))} al día.`)
   const dia = /\bayer\b/.test(t) ? sumarDias(hoy, -1) : /\bhoy\b/.test(t) ? hoy : null
   if (dia && !/ingres|recib/.test(t)) {
     const ms = gastos.filter((m) => m.fecha === dia && (!categoria || m.categoria === categoria))
@@ -82,13 +82,13 @@ export function buscar(consulta: string, d: DatosBusqueda): Hallazgo | null {
   }
   if (meta) {
     const guardado = saldo(movimientos, meta.id)
-    return hallar(meta.nombre, $(guardado), guardado >= meta.objetivo ? 'Meta cumplida.' : `Faltan ${$(meta.objetivo - guardado)}.`)
+    return hallar(meta.nombre, $(guardado), guardado >= meta.objetivo ? guardado > meta.objetivo ? `Logrado, con ${$(guardado - meta.objetivo)} extra.` : 'Logrado.' : `Faltan ${$(meta.objetivo - guardado)}.`)
   }
   if (/ahorr|guardad|\bmetas?\b/.test(t)) return hallar('Tienes guardado', $(metas.reduce((s, m) => s + saldo(movimientos, m.id), 0)), metas.length ? `En ${metas.length} ${metas.length === 1 ? 'meta' : 'metas'}.` : 'Aún no tienes metas.')
   if (pago && !pedido) return hallar(pago.pago.nombre, $(pago.pago.monto), pago.pagado ? 'Ya está pagado este mes.' : `${cuandoVence(pago.fecha, hoy)}.`)
   if (/\bpagos?\b|pagar|sigue|vence/.test(t)) {
     const p = lista.find((x) => !x.pagado)
-    return p ? hallar(`Sigue ${p.pago.nombre}`, $(p.pago.monto), `${cuandoVence(p.fecha, hoy)}.`) : hallar('Pagos fijos', 'Todo listo', 'No falta ninguno este mes.')
+    return p ? hallar(`Sigue ${p.pago.nombre}`, $(p.pago.monto), `${cuandoVence(p.fecha, hoy)}.`) : hallar('Gastos fijos', 'Todo listo', 'No falta ninguno este mes.')
   }
   if (/ingres|sueldo|salario|gane|recib|cobre/.test(t)) {
     const ms = movimientos.filter((m) => m.tipo === 'ingreso' && delMes(m))

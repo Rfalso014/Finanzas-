@@ -15,7 +15,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * Un aviso de pago fijo. Android guarda la tarea: sobrevive a cerrar la app y a reiniciar el teléfono.
+ * Un aviso de gasto fijo. Android guarda la tarea: sobrevive a cerrar la app y a reiniciar el teléfono.
  * La hora es aproximada, porque Android agrupa tareas para ahorrar batería.
  */
 public class RecordatorioDePago extends Worker {

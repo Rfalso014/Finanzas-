@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Campo, CampoMonto, Formulario } from '../componentes/Controles'
 import { Hoja } from '../componentes/Hoja'
+import { NARANJA } from '../componentes/colores'
+import { SelectorCategoria } from '../componentes/SelectorCategoria'
 import { guardarAjuste } from '../datos/ajustes'
 import { activarPin } from '../datos/bloqueo'
 import { abrirCopia, aplicarCopia, crearCopia } from '../datos/copias'
@@ -10,14 +12,14 @@ import { detenerRegla, editarRegla } from '../datos/recurrentes'
 import { ErrorContable } from '../dominio/contabilidad'
 import { aTexto, leerMonto } from '../dominio/dinero'
 import { fechaLarga, hoy } from '../dominio/fechas'
-import { CATEGORIAS_GASTO, CATEGORIAS_INGRESO, GENERAL, nombreCategoria, type Regla } from '../dominio/tipos'
+import { GENERAL, nombreCategoria, type Regla } from '../dominio/tipos'
 import { compartirArchivo, esNativa } from '../nativo/nativo'
 import { useApp } from '../estado/contexto'
 
 export function HojaLimite({ categoria: inicial }: { categoria?: string }) {
-  const { presupuestos, cerrar, ejecutar } = useApp()
-  const libres = [GENERAL, ...CATEGORIAS_GASTO].filter((c) => c === inicial || !presupuestos.some((p) => p.categoria === c))
-  const [categoria, setCategoria] = useState(inicial ?? libres[0] ?? GENERAL)
+  const { presupuestos, categorias, $real, cerrar, ejecutar } = useApp()
+  const [categoria, setCategoria] = useState(() => inicial ?? [GENERAL, ...categorias].find((c) => !presupuestos.some((p) => p.categoria === c)) ?? GENERAL)
+  const existe = inicial ? undefined : presupuestos.find((p) => p.categoria === categoria)
   const actual = presupuestos.find((p) => p.categoria === inicial)
   const [monto, setMonto] = useState(actual ? aTexto(actual.limite) : '')
   const nombre = (c: string) => (c === GENERAL ? 'Todos los gastos del mes' : nombreCategoria(c))
@@ -25,12 +27,11 @@ export function HojaLimite({ categoria: inicial }: { categoria?: string }) {
     <Hoja titulo={inicial ? `Límite: ${nombre(inicial)}` : 'Nuevo límite mensual'} alCerrar={cerrar}>
       <Formulario boton="Guardar límite" listo={!!leerMonto(monto)} alEnviar={() => ejecutar(() => guardarPresupuesto(categoria, leerMonto(monto) ?? 0), `Límite de ${nombreCategoria(categoria)} guardado.`)}>
         {!inicial && (
-          <Campo rotulo="Se aplica a">
-            <select value={categoria} onChange={(e) => setCategoria(e.target.value)}>{libres.map((c) => <option key={c} value={c}>{nombre(c)}</option>)}</select>
-          </Campo>
+          <div><span className="rotulo">Se aplica a</span><SelectorCategoria valor={categoria} alElegir={setCategoria} antes={[{ clave: GENERAL, texto: 'Todo', icono: 'limites', color: NARANJA }]} /></div>
         )}
+        <p className="pista">{existe ? `${nombre(categoria)} ya tiene un límite de ${$real(existe.limite)}. Se cambiará por este.` : `Se aplica a: ${nombre(categoria).toLowerCase()}.`}</p>
         <CampoMonto rotulo="Límite por mes" valor={monto} alCambiar={setMonto} />
-        {inicial && <button type="button" className="boton-peligro" onClick={() => void ejecutar(() => quitarPresupuesto(inicial), `Límite de ${nombreCategoria(inicial)} eliminado.`, () => guardarPresupuesto(inicial, actual!.limite))}>Quitar límite</button>}
+        {inicial && actual && <button type="button" className="boton-peligro" onClick={() => void ejecutar(() => quitarPresupuesto(inicial), `Límite de ${nombreCategoria(inicial)} eliminado.`, () => guardarPresupuesto(inicial, actual.limite))}>Quitar límite</button>}
       </Formulario>
     </Hoja>
   )
@@ -51,7 +52,7 @@ export function HojaSaldo() {
 }
 
 export function HojaRegla({ regla }: { regla: Regla }) {
-  const { cerrar, ejecutar } = useApp()
+  const { origenes, cerrar, ejecutar } = useApp()
   const [monto, setMonto] = useState(aTexto(regla.monto))
   const [descripcion, setDescripcion] = useState(regla.descripcion)
   const [categoria, setCategoria] = useState(regla.categoria)
@@ -60,7 +61,7 @@ export function HojaRegla({ regla }: { regla: Regla }) {
       <Formulario boton="Guardar cambios" listo={!!leerMonto(monto) && !!descripcion.trim()} alEnviar={() => ejecutar(() => editarRegla(regla.id, { descripcion, monto: leerMonto(monto) ?? 0, categoria }), 'Ingreso recurrente actualizado.')}>
         <CampoMonto valor={monto} alCambiar={setMonto} />
         <Campo rotulo="Descripción"><input value={descripcion} maxLength={80} onChange={(e) => setDescripcion(e.target.value)} /></Campo>
-        <Campo rotulo="Categoría"><select value={categoria} onChange={(e) => setCategoria(e.target.value)}>{CATEGORIAS_INGRESO.map((c) => <option key={c} value={c}>{nombreCategoria(c)}</option>)}</select></Campo>
+        <Campo rotulo="Categoría"><select value={categoria} onChange={(e) => setCategoria(e.target.value)}>{origenes.map((c) => <option key={c} value={c}>{nombreCategoria(c)}</option>)}</select></Campo>
         <p className="pista">Los cambios se aplican a los pagos pendientes. Lo que ya recibiste queda igual.</p>
         <button type="button" className="boton-peligro" onClick={() => void ejecutar(() => detenerRegla(regla.id), `${regla.descripcion}: no habrá más pagos.`)}>Detener este ingreso</button>
       </Formulario>

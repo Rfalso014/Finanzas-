@@ -9,7 +9,7 @@ import { eliminarMovimiento } from '../datos/movimientos'
 import { aTexto, leerMonto } from '../dominio/dinero'
 import { fechaCorta } from '../dominio/fechas'
 import { repartir, type Recibo } from '../dominio/recibo'
-import { METODOS, nombreCategoria } from '../dominio/tipos'
+import { METODOS, metodoActual, nombreCategoria } from '../dominio/tipos'
 import { useApp } from '../estado/contexto'
 
 interface Fila { clave: number; nombre: string; monto: string; categoria: string }
@@ -22,7 +22,7 @@ export function HojaRecibo({ recibo: r, foto }: { recibo: Recibo; foto: Blob }) 
   const [comercio, setComercio] = useState(r.comercio ?? '')
   const [fecha, setFecha] = useState(r.fecha ?? hoy)
   const [categoria, setCategoria] = useState(r.categoria)
-  const [metodo, setMetodo] = useState<string>(r.metodo ?? localStorage.getItem('ultimo-metodo') ?? 'Efectivo')
+  const [metodo, setMetodo] = useState<string>(r.metodo ?? metodoActual(localStorage.getItem('ultimo-metodo')))
   const [filas, setFilas] = useState<Fila[]>(() => r.productos.map((p, i) => ({ clave: i, nombre: p.nombre, monto: aTexto(p.monto), categoria: p.categoria })))
   const [abierta, setAbierta] = useState<number | null>(null)
   const [modo, setModo] = useState<'producto' | 'igual'>(

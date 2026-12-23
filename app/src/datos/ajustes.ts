@@ -11,7 +11,7 @@ export interface Ajustes {
   simbolo: string
   umbrales: number[]
   avisos: boolean
-  /** Notificaciones del teléfono antes de cada pago fijo. */
+  /** Notificaciones del teléfono antes de cada gasto fijo. */
   avisosPagos: boolean
   ingresosAutomaticos: boolean
   ocultarMontos: boolean

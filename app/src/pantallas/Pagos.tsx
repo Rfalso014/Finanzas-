@@ -34,7 +34,7 @@ export function Pagos() {
   }
 
   return (
-    <Pantalla titulo="Pagos fijos" volver="/mas">
+    <Pantalla titulo="Gastos fijos" volver="/mas">
       {pagos.length === 0 ? <Vacio icono="pagos" titulo="Anota lo que pagas cada mes" texto="Alquiler, Internet, luz… Se restan de lo que puedes gastar y te avisamos antes de que venzan." /> : (
         <>
           <div>
@@ -71,11 +71,11 @@ export function Pagos() {
                 </button></li>
               ))}
             </ul>
-            {vistos.length + futuros.length === 0 && <p className="tenue">{dia ? 'No hay pagos fijos ese día.' : 'No hay pagos fijos este mes.'}</p>}
+            {vistos.length + futuros.length === 0 && <p className="tenue">{dia ? 'No hay gastos fijos ese día.' : 'No hay gastos fijos este mes.'}</p>}
           </section>
         </>
       )}
-      <button type="button" className={pagos.length ? 'boton-suave' : 'boton-primario'} onClick={() => abrir({ tipo: 'pago' })}>Agregar pago fijo</button>
+      <button type="button" className={pagos.length ? 'boton-suave' : 'boton-primario'} onClick={() => abrir({ tipo: 'pago' })}>Agregar gasto fijo</button>
     </Pantalla>
   )
 }

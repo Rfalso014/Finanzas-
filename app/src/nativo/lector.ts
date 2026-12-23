@@ -8,14 +8,18 @@ const Lector = registerPlugin<{ leer(o: { imagen: string }): Promise<{ lineas: L
 /** Suficiente para leer letra pequeña, sin llenar la memoria del teléfono. */
 const LADO = 2400
 
-async function dibujar(archivo: Blob, lado: number): Promise<HTMLCanvasElement> {
+async function dibujar(archivo: Blob, lado: number, minimo = 0): Promise<HTMLCanvasElement> {
   // createImageBitmap endereza la foto según cómo sujetabas el teléfono.
   const foto = await createImageBitmap(archivo)
-  const escala = Math.min(1, lado / Math.max(foto.width, foto.height))
+  const mayor = Math.max(foto.width, foto.height)
+  // Una foto pequeña, como las que llegan por WhatsApp, se agranda: el lector falla con letras diminutas.
+  const escala = mayor < minimo ? Math.min(4, minimo / mayor) : Math.min(1, lado / mayor)
   const lienzo = document.createElement('canvas')
   lienzo.width = Math.round(foto.width * escala)
   lienzo.height = Math.round(foto.height * escala)
-  lienzo.getContext('2d', { willReadFrequently: true })!.drawImage(foto, 0, 0, lienzo.width, lienzo.height)
+  const pincel = lienzo.getContext('2d', { willReadFrequently: true })!
+  pincel.imageSmoothingQuality = 'high'
+  pincel.drawImage(foto, 0, 0, lienzo.width, lienzo.height)
   foto.close()
   return lienzo
 }
@@ -31,7 +35,7 @@ async function buscarQr(archivo: Blob) {
 export async function leerFoto(archivo: Blob, hoy: Fecha): Promise<Recibo> {
   let imagen: string
   try {
-    imagen = (await dibujar(archivo, LADO)).toDataURL('image/jpeg', 0.9)
+    imagen = (await dibujar(archivo, LADO, 1800)).toDataURL('image/jpeg', 0.9)
   } catch { throw new Error('No se pudo abrir la foto. Prueba con otra.') }
   const { lineas } = await Lector.leer({ imagen: imagen.slice(imagen.indexOf(',') + 1) })
   const recibo = entenderRecibo(lineas, hoy)

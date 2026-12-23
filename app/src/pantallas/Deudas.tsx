@@ -13,7 +13,7 @@ const COLORES = [NARANJA, MORADO, AZUL, VERDE]
 
 export function Deudas() {
   const { deudas, movimientos, $, abrir, ejecutar, avisar } = useApp()
-  const [lado, setLado] = useState<Deuda['lado']>(() => (deudas.length && !deudas.some((d) => d.lado === 'cobrar') ? 'pagar' : 'cobrar'))
+  const [lado, setLado] = useState<Deuda['lado']>(() => (deudas.length && !deudas.some((d) => d.lado === 'pagar') ? 'cobrar' : 'pagar'))
   const [abierta, setAbierta] = useState<string | null>(null)
   const cobro = lado === 'cobrar'
   const falta = (d: Deuda) => d.total - abonado(d, movimientos)
@@ -29,7 +29,7 @@ export function Deudas() {
 
   return (
     <Pantalla titulo="Deudas y préstamos" volver="/mas">
-      <Segmentos nombre="Tipo de deuda" opciones={[['cobrar', 'Me deben'], ['pagar', 'Debo']]} activo={lado} alElegir={(l) => { setLado(l); setAbierta(null) }} />
+      <Segmentos nombre="Tipo de deuda" opciones={[['pagar', 'Debo'], ['cobrar', 'Me deben']]} activo={lado} alElegir={(l) => { setLado(l); setAbierta(null) }} />
       {lista.length === 0 ? <Vacio icono="deudas" titulo={cobro ? 'Nadie te debe dinero' : 'No debes dinero'} texto={cobro ? 'Anota aquí lo que prestes para no olvidarlo.' : 'Anota aquí lo que te presten o compres a plazos.'} /> : (
         <div>
           <p className="titular">{total === 0 ? 'Todo está saldado' : <>{cobro ? 'Te deben' : 'Debes'} <span data-cifra>{$(total)}</span></>}</p>

@@ -35,6 +35,7 @@ export function TarjetaVersion() {
     <section>
       <h2>Actualizaciones</h2>
       <p className="tenue" role="status" style={{ margin: '6px 0 14px' }}>{estado || `Tienes la versión ${version}. Te avisaremos cuando haya otra.`}</p>
+      {nueva && <p className="pista" style={{ marginBottom: 14 }}>Actualizar conserva tus datos. No desinstales la app para actualizar.</p>}
       <div className="fila-botones">
         {nueva
           ? <button type="button" className="boton-primario" onClick={() => void actualizar()}>Actualizar</button>

@@ -18,7 +18,7 @@ export interface Recibo {
   fecha?: Fecha
   comercio?: string
   ncf?: string
-  metodo?: 'Efectivo' | 'Tarjeta' | 'Transferencia'
+  metodo?: 'Efectivo' | 'Tarjeta'
   categoria: string
   extranjera: boolean
   productos: ProductoLeido[]
@@ -34,7 +34,8 @@ const medio = (n: number[]) => [...n].sort((a, b) => a - b)[Math.floor(n.length 
  * El lector devuelve "TOTAL" y "1,250.00" como trozos separados.
  * Aquí se endereza la foto y se juntan los trozos que están a la misma altura.
  */
-export function enFilas(lineas: LineaLeida[]): { texto: string; alto: number }[] {
+export interface Fila { texto: string; alto: number; /** Dónde empieza, para reconocer lo que va metido hacia la derecha. */ x: number }
+export function enFilas(lineas: LineaLeida[]): Fila[] {
   // Las líneas largas dicen mejor cuánto está girada la foto.
   const largas = lineas.filter((l) => l.texto.length > 4)
   const giro = medio((largas.length ? largas : lineas).map((l) => Math.atan2(l.y2 - l.y1, l.x2 - l.x1)))
@@ -51,7 +52,7 @@ export function enFilas(lineas: LineaLeida[]): { texto: string; alto: number }[]
     if (ultima && Math.abs(t.y - centro!) < 0.55 * Math.min(t.alto, medio(ultima.map((x) => x.alto)))) ultima.push(t)
     else filas.push([t])
   }
-  return filas.map((f) => ({ texto: f.sort((a, b) => a.x - b.x).map((t) => t.texto).join('  '), alto: Math.max(...f.map((t) => t.alto)) }))
+  return filas.map((f) => ({ texto: f.sort((a, b) => a.x - b.x).map((t) => t.texto).join('  '), alto: Math.max(...f.map((t) => t.alto)), x: f[0]!.x }))
 }
 
 /** Letras que el lector confunde con cifras. */
@@ -79,7 +80,7 @@ const TOTAL = /\bt[o0]ta[l1i]\b/
 /** Cuánto se parece una fila a la del total. 0: no lo es. */
 function puntos(fila: string): number {
   if (/sub\s?-?\s?t[o0]ta/.test(fila)) return 0
-  if (/(impuesto|itbis|descuento|desc\.|ahorr|articulo|items?\b|exent|gravad|puntos|propina|cantidad|recibid|pagado|cambio|devuelta)/.test(fila) && !/a pagar/.test(fila)) return 0
+  if (/(impuesto|itbis|\biva\b(?! incl)|\btax\b|\bbase\b|descuento|desc\.|ahorr|articulo|items?\b|exent|gravad|puntos|propina|cantidad|recibid|pagado|cambio|change|devuelta)/.test(fila) && !/a pagar/.test(fila)) return 0
   const total = TOTAL.test(fila)
   if (/a pagar/.test(fila)) return total ? 100 : 80
   if (total && /(general|gran|neto|rd\$?|monto)/.test(fila)) return 95
@@ -100,7 +101,7 @@ function buscarTotal(filas: string[]): { total?: Centavos; seguro: boolean } {
   })
   if (mejor.total) return { total: mejor.total, seguro: mejor.puntos >= 80 }
   // Sin la palabra "total": el mayor de los montos, menos el efectivo entregado y la devuelta.
-  const resto = filas.filter((f) => !/(efectivo|recibid|entregad|cambio|devuelta|limite|balance|tel|rnc|\d\s?x\s?\d|\bgls?\b|galon)/.test(f)).flatMap(montosDe)
+  const resto = filas.filter((f) => !/(efectivo|cash|tender|change|recibid|entregad|cambio|devuelta|limite|balance|tel|rnc|\d\s?x\s?\d|\bgls?\b|galon)/.test(f)).flatMap(montosDe)
   return resto.length ? { total: Math.max(...resto), seguro: false } : { seguro: false }
 }
 
@@ -117,11 +118,11 @@ function fechasEn(fila: string, hoy: Fecha): Fecha[] {
   }
   for (const m of fila.matchAll(/(?<!\d)(\d{1,2})[\s/.-]*(?:de\s+)?([a-z]{3,10})\.?[\s/.,-]*(?:del?\s+)?(20\d{2}|\d{2})(?!\d)/g)) posibles.push(armar(+m[3]!, numeroDeMes(m[2]!), +m[1]!))
   for (const m of fila.matchAll(/\b([a-z]{3,10})\.?\s+(\d{1,2}),?\s+(20\d{2})(?!\d)/g)) posibles.push(armar(+m[3]!, numeroDeMes(m[1]!), +m[2]!))
-  return posibles.filter((f) => esFecha(f) && f <= hoy && diasEntre(f, hoy) < 730)
+  return posibles.filter((f) => esFecha(f) && f <= hoy && diasEntre(f, hoy) < 3650)
 }
 function buscarFecha(filas: string[], hoy: Fecha): Fecha | undefined {
   const utiles = filas.filter((f) => !/(venc|valid|hasta|nacim)/.test(f))
-  return utiles.filter((f) => /fecha|date/.test(f)).flatMap((f) => fechasEn(f, hoy))[0] ?? utiles.flatMap((f) => fechasEn(f, hoy))[0]
+  return utiles.filter((f) => /fecha|\bdat[ea]\b/.test(f)).flatMap((f) => fechasEn(f, hoy))[0] ?? utiles.flatMap((f) => fechasEn(f, hoy))[0]
 }
 
 /** NCF: B y 10 cifras. Factura electrónica (e-NCF): E y 12 cifras. */
@@ -134,7 +135,7 @@ function buscarNcf(filas: string[]): string | undefined {
   }
 }
 
-const NO_ES_NOMBRE = /(rnc|ncf|\btel|fecha|calle|\bc\/|\bave?\b|avenida|carretera|\bkm\b|plaza|esq|factura|comprobante|credito fiscal|consumidor|cliente|caja|cajer|www|http|@|\.com|bienvenid|gracias|hora|sucursal|santo domingo|santiago|republica|turno|ticket|recibo|total)/
+const NO_ES_NOMBRE = /(rnc|ncf|\bcif\b|\bnif\b|\bt[lf][fn]\b|\bmesa\b|taula|order|vendedor|\btel|fecha|calle|\bc\/|\bave?\b|avenida|carretera|\bkm\b|plaza|esq|factura|comprobante|credito fiscal|consumidor|cliente|caja|cajer|www|http|@|\.com|bienvenid|gracias|hora|sucursal|santo domingo|santiago|republica|turno|ticket|recibo|total)/
 function buscarComercio(filas: { texto: string; alto: number }[]): string | undefined {
   const arriba = filas.slice(0, 8)
   const rnc = arriba.findIndex((f) => /\brnc\b/.test(simple(f.texto)))
@@ -151,90 +152,151 @@ function buscarComercio(filas: { texto: string; alto: number }[]): string | unde
 
 function buscarMetodo(filas: string[]): Recibo['metodo'] {
   const con = (r: RegExp) => filas.some((f) => r.test(f) && !/(credito fiscal|aceptamos)/.test(f))
-  if (con(/\b(tarjeta|visa|mastercard|master card|amex|cardnet|t\.? ?credito|t\.? ?debito)\b|\*{4}\s?\d{4}/)) return 'Tarjeta'
-  if (con(/\btransferencia\b/)) return 'Transferencia'
+  if (con(/\b(tarjeta|transferencia|card|visa|mastercard|master card|amex|cardnet|t\.? ?credito|t\.? ?debito)\b|\*{4}\s?\d{4}/)) return 'Tarjeta'
   return con(/\b(efectivo|cash)\b/) ? 'Efectivo' : undefined
 }
 
 const COMERCIOS: [string, RegExp][] = [
   ['Salud', /farmacia|clinica|laboratorio|hospital|optica|dental/],
   ['Transporte', /estacion|gasolin|combustible|texaco|shell|sunix|\bgulf\b|\besso\b|totalenergies|\buber\b/],
-  ['Alimentación', /super\s?mercado|\bsuper\b|colmado|restaurant|pizz|burger|pollo|cafe|panader|reposter|comedor|food|bravo|\bnacional\b|\bjumbo\b|la sirena/],
+  ['Alimentación', /super\s?mercado|\bsuper\b|colmado|restaurant|pizz|burger|pollo|cafe|panader|reposter|comedor|\bbar\b|food|bravo|\bnacional\b|\bjumbo\b|la sirena/],
   ['Vivienda', /ferreter|muebler|hogar/],
-  ['Entretenimiento', /\bcine|\bbar\b|teatro/],
+  ['Entretenimiento', /\bcine|teatro/],
   ['Compras personales', /tienda|boutique|zapater|salon|peluquer|barber/],
 ]
 /** Primero el tipo de comercio; si no dice nada, la categoría que más se repite entre los productos. */
 function buscarCategoria(comercio: string, filas: string[]): string {
   const directa = COMERCIOS.find(([, r]) => r.test(simple(comercio)))?.[0]
   if (directa) return directa
+  if (filas.some((f) => /\b(mesa|taula|meser[oa]|camarer[oa])\b/.test(f))) return 'Alimentación'
   const votos = new Map<string, number>()
   for (const f of filas) if (montosDe(f).length && !puntos(f)) { const c = sugerirCategoria(f); if (c !== 'Otros') votos.set(c, (votos.get(c) ?? 0) + 1) }
   return [...votos].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'Otros'
 }
 
-const FIN = /sub\s?-?\s?t[o0]ta|\bt[o0]ta[l1i]\b|itbis|impuesto|propina|gravad|exent|^\s*importe|a pagar/
-const NO_ES_PRODUCTO = /\b(rnc|ncf|e-ncf|fecha|tel|telefono|hora|caja|cajer[oa]|cliente|vencimiento|factura|autorizacion|mesa|orden|ticket|cedula|direccion)\b/
-const DESCUENTO = /descuent|\bdesc\b|\bdcto|rebaja|ahorr/
+const FIN = /sub\s?-?\s?t[o0]ta|\bt[o0]ta[l1i]\b|itbis|impuesto|propina|gravad|exent|^\s*importe|a pagar|\biva\b|\btax\b|^\s*base\b|\bcash\b|\befectivo\b|forma de pago/
+/** Títulos de las columnas: "UNID. DESCRIPCION PRECIO IMPORTE". Los productos empiezan justo debajo. */
+const TITULOS = /descrip|articulo|producto|concepto|\bunid|\bcant|\bqty\b|\bitem\b/
+const COLUMNA = /precio|importe?\b|p\.?\s?uni|total|valor|preu|price|amount/
+/** Nunca son productos. Las de la segunda lista sí pueden serlo si traen precio: "Caja de leche 85.00". */
+const NUNCA = /\b(rnc|ncf|e-ncf|cif|nif|fecha|tel|tlf|tfn|telefono|vencimiento|autorizacion|cedula|direccion)\b/
+const SIN_PRECIO_NO = /\b(hora|caja|cajer[oa]|cliente|factura|mesa|taula|orden|order|ticket|vendedor|vendor)\b/
+const GRATIS = /\binvit|\bgratis\b|cortesia|sin cargo/
+const DESCUENTO = /descuent|\bdesc\b|\bdcto|\bdto\b|rebaja|ahorr|discount/
+/** Donde se come: todo lo que venden es comida, aunque la palabra parezca otra cosa ("milhojas crema"). */
+const RESTAURANTE = /restaur|pizz|burger|\bbar\b|cafe|panader|reposter|comedor|parrill|taquer|heladeria|marisqu/
 const ultimo = (n: number[]) => n.at(-1) ?? 0
 
-/** Quita de la fila lo que no es el nombre: precios, cantidades y códigos de barra. */
+/** Separa la cantidad que va delante: "4 x Cubierto", "2 Paella" o "1,000 Amanida". */
+function separarCantidad(fila: string): { cantidad?: number; resto: string } {
+  const m = /^\s*(\d{1,3})(?:[.,](\d{2,3}))?\s*(?:x|uds?|und?)?\.?\s+(?!(?:gls?|lbs?|kg)\b)(?=\p{L}{3}|\p{L}{1,2}[\s.]+\p{L}{2})/iu.exec(fila)
+  if (!m) return { resto: fila }
+  const resto = fila.slice(m[0].length)
+  // "25.00 Algo" sin otro monto detrás es un precio, no una cantidad.
+  if (m[2]?.length === 2 && !montosDe(resto).length) return { resto: fila }
+  return { cantidad: Number(`${m[1]}.${m[2] ?? 0}`) || undefined, resto }
+}
+
+/** Quita de la fila lo que no es el nombre: precios, cantidades, códigos de barra y claves de impuesto. */
 function nombreDe(fila: string): string {
-  const t = fila
-    .replace(/(rd\s?)?\$/gi, ' ')
-    .replace(/\d+(?:[.,]\d+)?\s?(?:gls?|lbs?|kg|und?)?\s?[x@]\s?(?=\d)/gi, ' ')
+  // Entre el nombre y el precio puede haber una clave corta ("PASTRAMI  T23  $3.75") o un precio que se leyó mal ("ts,co").
+  const columnas = fila.split(/\s{2,}/)
+  const util = columnas.length > 1 ? columnas.filter((c, i) => i === 0 || !(/^[A-Z]?\d{1,3}[A-Z]?$/i.test(c.trim()) || (/[.,]/.test(c) && !/\p{L}{3}/u.test(c) && !montosDe(c).length))).join(' ') : fila
+  const t = util
+    .replace(/(rd\s?)?[$€]/gi, ' ')
+    .replace(/\d+(?:[.,]\d+)?\s*(?:gls?|lbs?|kg|und?)?\s*[x@]\s*(?=\d)/gi, ' ')
     .replace(/-?\d[\d,]*[.,]\s?[\dosilb]{2}(?![\p{L}\d])-?(\s+[A-Z*]$)?/giu, ' ') // con la letra del impuesto: "450.00 E"
     .replace(/\b\d{5,}\b/g, ' ')
     .replace(/\s+/g, ' ').trim()
-    .replace(/^\d{1,3}\s+(?=\p{L}{3})/u, '') // "3 Refrescos": la cantidad de delante
+    .replace(/\s+T\d{1,2}[A-Z]?$/i, '')
     .replace(/^[^\p{L}\d]+|[^\p{L}\d.)%]+$/gu, '')
-  if (t.replace(/[^\p{L}]/gu, '').length < 3) return ''
+  if (t.replace(/[^\p{L}]/gu, '').length < 3 && !/^\d \p{L}{2}$/u.test(t)) return '' // "7 UP" sí es un nombre
   return (t.charAt(0).toUpperCase() + (t === t.toUpperCase() ? t.slice(1).toLowerCase() : t.slice(1))).slice(0, 80)
 }
 
-function buscarProductos(filas: string[], comercio: string, general: string, total?: Centavos): Pick<Recibo, 'productos' | 'impuestos' | 'descuento'> {
-  const llanas = filas.map(simple)
-  // Los encabezados ("Descripción  ITBIS  Valor") nombran los impuestos, pero no traen montos.
-  const corte = llanas.findIndex((f) => FIN.test(f) && !/descrip|\bcant|precio/.test(f) && (montosDe(f).length > 0 || /t[o0]ta[l1i]|importe/.test(f)))
+/** Un producto y los otros precios que podría tener según su fila. */
+interface Hallado extends Producto { otros: Centavos[] }
+
+/** Cambia uno o dos precios dudosos si así la suma da exactamente uno de los totales de la factura. */
+function cuadrar(hallados: Hallado[], metas: Centavos[]): boolean {
+  const suma = hallados.reduce((s, p) => s + p.monto, 0)
+  if (metas.includes(suma)) return true
+  const cambios = hallados.flatMap((p, i) => p.otros.map((monto) => ({ i, monto, dif: monto - p.monto }))).slice(0, 200)
+  for (const meta of metas) {
+    const falta = meta - suma
+    const uno = cambios.find((c) => c.dif === falta)
+    const dos = uno ? [uno] : cambios.flatMap((a) => { const b = cambios.find((x) => x.i > a.i && a.dif + x.dif === falta); return b ? [a, b] : [] }).slice(0, 2)
+    if (!dos.length) continue
+    for (const c of dos) hallados[c.i]!.monto = c.monto
+    return true
+  }
+  return false
+}
+
+function buscarProductos(filas: Fila[], comercio: string, general: string, total?: Centavos): Pick<Recibo, 'productos' | 'impuestos' | 'descuento'> {
+  const llanas = filas.map((f) => simple(f.texto).replace(/\s+/g, ' '))
+  const titulos = llanas.findIndex((f) => TITULOS.test(f) && COLUMNA.test(f) && !/^\W*t[o0]ta[l1i]/.test(f) && !montosDe(f).length)
+  const corte = llanas.findIndex((f, i) => i > titulos && FIN.test(f) && !TITULOS.test(f) && (montosDe(f).length > 0 || /t[o0]ta[l1i]|importe|^\s*base\b|forma de pago/.test(f)))
   const fin = corte < 0 ? filas.length : corte
-  const hallados: Producto[] = []
+  const hallados: Hallado[] = []
+  const mudos: { monto: Centavos; tras: number }[] = []
   let descuento = 0
   /** Nombre que quedó sin precio: puede venir en la fila siguiente. */
   let suelto = ''
   let sueltoTras = 0
+  let margen = 0
   const sinPrecio: { nombre: string; tras: number }[] = []
   const soltar = () => { if (suelto && hallados.length) sinPrecio.push({ nombre: suelto, tras: sueltoTras }); suelto = '' }
 
-  for (let i = 0; i < fin; i++) {
-    const [fila, llana] = [filas[i]!, llanas[i]!]
-    if (NO_ES_PRODUCTO.test(llana) || filas[i]!.trim().toLowerCase() === comercio.toLowerCase()) continue
-    const montos = montosDe(llana)
+  for (let i = titulos + 1; i < fin; i++) {
+    const llana = llanas[i]!
+    const { cantidad, resto } = separarCantidad(filas[i]!.texto)
+    const montos = montosDe(simple(resto).replace(/\s+/g, ' '))
+    if (NUNCA.test(llana) || GRATIS.test(llana) || (!montos.length && SIN_PRECIO_NO.test(llana)) || filas[i]!.texto.trim().toLowerCase() === comercio.toLowerCase()) continue
     if (DESCUENTO.test(llana)) { descuento += ultimo(montosDe(llana.replace(/-/g, ' '))); continue }
-    const nombre = nombreDe(fila)
-    const cantidad = /(\d+(?:\.\d+)?)\s?(?:gls?|lbs?|kg|und?)?\s?[x@]\s?\d/.exec(llana)
-    if (nombre && montos.length) { soltar(); hallados.push({ nombre, monto: ultimo(montos) }) }
-    else if (nombre) { soltar(); suelto = nombre; sueltoTras = hallados.length }
-    else if (montos.length && suelto) {
+    const nombre = nombreDe(resto)
+    if (nombre && montos.length) {
+      soltar()
+      // Con dos precios, el de la derecha es el importe y el otro, el de cada unidad.
+      const [monto, unidad] = [ultimo(montos), montos.at(-2)]
+      const otros = [unidad && cantidad ? Math.round(unidad * cantidad) : 0, cantidad ? Math.round(monto * cantidad) : 0, unidad ?? 0]
+      hallados.push({ nombre, monto, otros: [...new Set(otros)].filter((n) => n > 0 && n !== monto) })
+      margen = filas[i]!.x
+    } else if (nombre) {
+      // Más metido hacia la derecha y sin precio: es un detalle del producto de arriba ("pan de agua", "sin cebolla").
+      const anterior = hallados.at(-1)
+      if (anterior && !suelto && !cantidad && filas[i]!.x > margen + filas[i]!.alto * 0.8) anterior.nombre = `${anterior.nombre}, ${nombre.toLowerCase()}`.slice(0, 80)
+      else { soltar(); suelto = nombre; sueltoTras = hallados.length }
+    } else if (montos.length && suelto) {
       // "2 x 185.50  371.00" trae el importe; "5.120 x 293.10" hay que multiplicarlo.
-      hallados.push({ nombre: suelto, monto: cantidad && montos.length === 1 ? Math.round(Number(cantidad[1]) * montos[0]!) : ultimo(montos) })
+      const por = /(\d+(?:\.\d+)?)\s?(?:gls?|lbs?|kg|und?)?\s?[x@]\s?\d/.exec(llana)
+      hallados.push({ nombre: suelto, monto: por && montos.length === 1 ? Math.round(Number(por[1]) * montos[0]!) : ultimo(montos), otros: [] })
       suelto = ''
-    }
+    } else if (montos.length && hallados.length) mudos.push({ monto: ultimo(montos), tras: hallados.length })
   }
   soltar()
 
   const abajo = llanas.slice(fin)
-  const mayor = (r: RegExp) => Math.max(0, ...abajo.filter((f) => r.test(f) && !/a pagar|gravad|exent/.test(f)).map((f) => ultimo(montosDe(f))))
-  const impuestos = mayor(/itbis|impuesto/) + mayor(/propina|\bley\b|servicio/)
+  const mayor = (r: RegExp) => Math.max(0, ...abajo.filter((f) => r.test(f) && !/a pagar|gravad|exent|base/.test(f)).map((f) => ultimo(montosDe(f))))
   for (const f of abajo) if (DESCUENTO.test(f)) descuento = Math.max(descuento, ultimo(montosDe(f.replace(/-/g, ' '))))
+  // El primer subtotal es antes de impuestos. Algunas cajas escriben otro después del total.
+  const subtotal = abajo.filter((f) => /sub\s?-?\s?t[o0]ta/.test(f)).flatMap(montosDe)[0] ?? 0
+  const escritos = mayor(/itbis|impuesto/) + mayor(/propina|\bley\b|servicio/)
+  const impuestos = subtotal && total && total > subtotal ? total - subtotal : escritos
 
-  // Si un solo producto quedó sin precio, es justo lo que falta para el subtotal.
-  const subtotal = ultimo(abajo.filter((f) => /sub\s?-?\s?t[o0]ta/.test(f)).flatMap(montosDe)) || (total ? total - impuestos + descuento : 0)
-  const falta = subtotal - hallados.reduce((s, p) => s + p.monto, 0)
-  if (sinPrecio.length === 1 && falta > 0) hallados.splice(sinPrecio[0]!.tras, 0, { nombre: sinPrecio[0]!.nombre, monto: falta })
+  const metas = [...new Set([subtotal, total ?? 0, total ? total - impuestos + descuento : 0, total ? total + descuento : 0])].filter((n) => n > 0)
+  if (!cuadrar(hallados, metas) && metas.length) {
+    const falta = metas[0]! - hallados.reduce((s, p) => s + p.monto, 0)
+    // Si un solo producto quedó sin precio, es justo lo que falta.
+    if (sinPrecio.length === 1 && falta > 0) hallados.splice(sinPrecio[0]!.tras, 0, { nombre: sinPrecio[0]!.nombre, monto: falta, otros: [] })
+    // Precios cuyo nombre no se pudo leer: se muestran para que los completes, si caben en el total.
+    else if (mudos.length && mudos.reduce((s, m) => s + m.monto, 0) <= falta) [...mudos].reverse().forEach((m) => hallados.splice(m.tras, 0, { nombre: 'No se lee el nombre', monto: m.monto, otros: [] }))
+  }
 
-  const productos = hallados.filter((p) => p.monto > 0).slice(0, 80).map((p) => {
-    const c = sugerirCategoria(p.nombre)
-    return { ...p, categoria: c === 'Otros' ? general : c }
+  const deComer = RESTAURANTE.test(simple(comercio)) || llanas.some((f) => /\b(mesa|taula|meser[oa]|camarer[oa])\b/.test(f))
+  const productos = hallados.filter((p) => p.monto > 0).slice(0, 80).map(({ nombre, monto }) => {
+    const c = deComer ? 'Alimentación' : sugerirCategoria(nombre)
+    return { nombre, monto, categoria: c === 'Otros' ? general : c }
   })
   return { productos, impuestos, descuento }
 }
@@ -273,15 +335,15 @@ export function entenderRecibo(lineas: LineaLeida[], hoy: Fecha): Recibo {
   const comercio = buscarComercio(filas)
   const { total, seguro } = buscarTotal(textos)
   const categoria = buscarCategoria(comercio ?? '', textos)
-  const otros = [...new Set(textos.flatMap(montosDe))].filter((n) => n !== total).sort((a, b) => b - a).slice(0, 4)
+  const otros = [...new Set(textos.flatMap((f) => montosDe(separarCantidad(f).resto)))].filter((n) => n !== total).sort((a, b) => b - a).slice(0, 4)
   return {
     total, seguro, otros, comercio,
     fecha: buscarFecha(textos, hoy),
     ncf: buscarNcf(textos),
     metodo: buscarMetodo(textos),
     categoria,
-    ...buscarProductos(filas.map((f) => f.texto.replace(/\s+/g, ' ')), comercio ?? '', categoria, total),
-    extranjera: textos.some((f) => puntos(f) > 0 && /(us\$|usd|dolar|eur|€)/.test(f)),
+    ...buscarProductos(filas, comercio ?? '', categoria, total),
+    extranjera: textos.some((f) => (puntos(f) > 0 && /(us\$|usd|dolar|eur|€)/.test(f)) || /\biva\b|\btax\b|puerto rico/.test(f)), // aquí se escribe ITBIS
   }
 }
 

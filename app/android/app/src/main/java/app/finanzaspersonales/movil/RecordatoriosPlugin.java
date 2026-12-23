@@ -8,7 +8,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import org.json.JSONException;
 
-/** Puente: recibe de las pantallas la lista de avisos de pagos fijos. */
+/** Puente: recibe de las pantallas la lista de avisos de gastos fijos. */
 @CapacitorPlugin(name = "Recordatorios")
 public class RecordatoriosPlugin extends Plugin {
 

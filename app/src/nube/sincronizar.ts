@@ -88,7 +88,7 @@ async function leerNube(nube: Nube, desde: string): Promise<Fila[]> {
   }
 }
 
-/** Dos teléfonos pudieron anotar por separado lo mismo: el saldo inicial, un ingreso esperado o un pago fijo. Queda el primero. */
+/** Dos teléfonos pudieron anotar por separado lo mismo: el saldo inicial, un ingreso esperado o un gasto fijo. Queda el primero. */
 async function quitarRepetidos(): Promise<void> {
   await bd.transaction('rw', bd.movimientos, async () => {
     const vistos = new Set<string>()

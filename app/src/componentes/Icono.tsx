@@ -42,10 +42,11 @@ const TRAZOS = {
   Otros: 'M6 12h.01M12 12h.01M18 12h.01',
 } as const
 
-export type NombreIcono = keyof typeof TRAZOS
+/** Un dibujo, o la inicial de una categoría propia. */
+export type NombreIcono = keyof typeof TRAZOS | `letra:${string}`
 
 /** El icono de una categoría lleva su mismo nombre. */
-export const iconoCategoria = (c?: string): NombreIcono => (c && c in TRAZOS ? (c as NombreIcono) : 'Otros')
+export const iconoCategoria = (c?: string): NombreIcono => (!c ? 'Otros' : Object.hasOwn(TRAZOS, c) ? (c as NombreIcono) : `letra:${[...c][0]!.toUpperCase()}`)
 
 interface Props {
   nombre: NombreIcono
@@ -67,7 +68,9 @@ export function Icono({ nombre, tamano = 24, grosor = 1.9, relleno = false }: Pr
       strokeLinejoin="round"
       aria-hidden="true" // el lector de pantalla lee el texto del botón, no el dibujo
     >
-      <path d={TRAZOS[nombre]} />
+      {nombre.startsWith('letra:')
+        ? <text x="12" y="18.5" textAnchor="middle" fontSize="19" fontWeight="600" fill="currentColor" stroke="none">{nombre.slice(6)}</text>
+        : <path d={TRAZOS[nombre as keyof typeof TRAZOS]} />}
     </svg>
   )
 }

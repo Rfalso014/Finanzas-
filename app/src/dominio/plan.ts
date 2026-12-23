@@ -4,11 +4,11 @@ import { diaEnMes, diasEntre, finDeMes, mesDe, sumarDias, sumarMeses, type Fecha
 import { gastadoEn } from './presupuestos'
 import { GENERAL, PRINCIPAL, type Deuda, type Movimiento, type PagoFijo, type Presupuesto } from './tipos'
 
-/* ---------- Pagos fijos ---------- */
+/* ---------- Gastos fijos ---------- */
 
 export interface PagoDelMes { pago: PagoFijo; fecha: Fecha; pagado: boolean }
 
-/** Une un gasto con el pago fijo y el mes que cubre. */
+/** Une un gasto con el gasto fijo y el mes que cubre. */
 export const clavePago = (pagoId: string, mes: Mes) => `${pagoId}:${mes}`
 
 /**
@@ -25,7 +25,7 @@ export function pagosDelMes(pagos: PagoFijo[], movimientos: Movimiento[], mes: M
 
 export const porPagar = (lista: PagoDelMes[]): Centavos => lista.reduce((s, p) => (p.pagado ? s : s + p.pago.monto), 0)
 
-/** Lo que de verdad puedes gastar: tu dinero menos los pagos fijos que faltan este mes. */
+/** Lo que de verdad puedes gastar: tu dinero menos los gastos fijos que faltan este mes. */
 export const puedesGastar = (movimientos: Movimiento[], pagos: PagoFijo[], mes: Mes): Centavos =>
   saldo(movimientos, PRINCIPAL) - porPagar(pagosDelMes(pagos, movimientos, mes))
 

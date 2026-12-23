@@ -24,6 +24,16 @@ Solo en la app de Android. No usa Internet ni computadora.
 - La lista va en `productos` del movimiento. Es opcional, así que los gastos anteriores no cambian. El detalle la muestra y el buscador la usa.
 - Las palabras que sugieren la categoría están en `dominio/clasificar.ts`.
 
+## Cómo se separan los productos (1.8)
+
+- Empiezan debajo de los títulos («UNID. DESCRIPCIÓN PRECIO IMPORTE») y terminan en el total, la base o la forma de pago.
+- La cantidad de delante («4 x», «2», «1,000») se aparta para no confundirla con un precio.
+- Una fila sin precio y metida hacia la derecha es un detalle del producto de arriba. «INVITA.» y «gratis» se saltan.
+- Si la suma no da el total, `cuadrar()` prueba los otros precios de cada fila (unidad por cantidad). Solo cambia algo si así cuadra exacto.
+- En restaurantes, bares y panaderías todo se propone como Comida.
+- Las fotos pequeñas se agrandan antes de leerlas.
+- `tests/recibo.test.ts` contiene cuatro facturas reales copiadas sin nombres de personas.
+
 ## Mejorar la lectura
 
 Si una factura real se lee mal, escribe sus líneas en `tests/recibo.test.ts` con `papel(...)`, comprueba que falla y ajusta `recibo.ts`. No pongas ahí datos personales: el proyecto es público.

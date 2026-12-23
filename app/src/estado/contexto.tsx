@@ -4,27 +4,28 @@ import { leerAjustes, type Ajustes } from '../datos/ajustes'
 import { bd } from '../datos/bd'
 import { revisarAlertas } from '../datos/presupuestos'
 import { confirmarVencidos, generarEsperados } from '../datos/recurrentes'
+import { categoriasGasto, categoriasIngreso } from '../dominio/categorias'
 import { ErrorContable, saldo } from '../dominio/contabilidad'
 import { formatear } from '../dominio/dinero'
 import type { Factura } from '../dominio/factura'
 import { hoy as fechaHoy, mesDe, type Fecha, type Mes } from '../dominio/fechas'
 import { puedesGastar } from '../dominio/plan'
 import type { Recibo } from '../dominio/recibo'
-import { nombreCategoria, PRINCIPAL, type Deuda, type Esperado, type Meta, type Movimiento, type PagoFijo, type Presupuesto, type Regla } from '../dominio/tipos'
+import { metodoActual, nombreCategoria, PRINCIPAL, type Deuda, type Esperado, type Meta, type Movimiento, type PagoFijo, type Presupuesto, type Regla } from '../dominio/tipos'
 
 /** Qué panel está abierto y con qué datos. */
 export type HojaAbierta =
-  | { tipo: 'agregar'; clase?: 'gasto' | 'ingreso' | 'ahorro'; monto?: string; categoria?: string; metaId?: string; sacar?: boolean }
+  | { tipo: 'agregar'; clase?: 'gasto' | 'ingreso' | 'ahorro' | 'deuda'; monto?: string; categoria?: string; metaId?: string; sacar?: boolean }
   | { tipo: 'movimiento'; clase: 'gasto' | 'ingreso'; editar?: Movimiento; inicial?: { monto: string; categoria: string; metodo?: string; descripcion?: string; fecha?: Fecha } }
   | { tipo: 'detalle'; id: string }
   | { tipo: 'esperado'; id: string }
   | { tipo: 'regla'; regla: Regla }
   | { tipo: 'salario'; regla?: Regla }
   | { tipo: 'meta'; meta?: Meta; inicial?: { nombre: string; objetivo: string } }
-  | { tipo: 'fiesta'; nombre: string }
-  | { tipo: 'pago'; pago?: PagoFijo }
-  | { tipo: 'deuda'; lado: Deuda['lado']; deuda?: Deuda }
-  | { tipo: 'abono'; deuda: Deuda }
+  | { tipo: 'fiesta'; metaId: string; primera?: boolean }
+  | { tipo: 'pago'; pago?: PagoFijo; inicial?: { monto: string; nombre: string } }
+  | { tipo: 'deuda'; lado: Deuda['lado']; deuda?: Deuda; monto?: string }
+  | { tipo: 'abono'; deuda: Deuda; monto?: string }
   | { tipo: 'limite'; categoria?: string }
   | { tipo: 'saldo' }
   | { tipo: 'escanear' }
@@ -47,6 +48,9 @@ interface Contexto {
   facturas: Factura[]
   pagos: PagoFijo[]
   deudas: Deuda[]
+  /** Las de la app más las que has inventado. */
+  categorias: string[]
+  origenes: string[]
   ajustes: Ajustes
   hoy: Fecha
   mes: Mes
@@ -54,7 +58,7 @@ interface Contexto {
   mesVisto: Mes
   verMes: (m: Mes) => void
   disponible: number
-  /** Disponible menos los pagos fijos que faltan este mes. */
+  /** Disponible menos los gastos fijos que faltan este mes. */
   libre: number
   /** Escribe un monto. Respeta la opción de ocultar montos. */
   $: (centavos: number) => string
@@ -88,12 +92,16 @@ export function Datos({ children }: { children: ReactNode }) {
       bd.movimientos.toArray(), bd.metas.toArray(), bd.reglas.toArray(), bd.esperados.toArray(),
       bd.presupuestos.toArray(), bd.facturas.toArray(), bd.pagos.toArray(), bd.deudas.toArray(), leerAjustes(),
     ])
+    const vivos = movimientos.filter((m) => !m.eliminado).map((m) => (m.metodo ? { ...m, metodo: metodoActual(m.metodo) } : m))
+    const fijos = pagos.filter((p) => !p.eliminado).map((p) => ({ ...p, metodo: metodoActual(p.metodo) }))
     return {
-      movimientos: movimientos.filter((m) => !m.eliminado).sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creado.localeCompare(a.creado)),
+      categorias: categoriasGasto(vivos, presupuestos, fijos),
+      origenes: categoriasIngreso(vivos, [...reglas.filter((r) => r.activa), ...esperados.filter((e) => e.estado === 'pendiente')]),
+      movimientos: vivos.sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creado.localeCompare(a.creado)),
       metas: metas.filter((m) => !m.eliminado).sort((a, b) => a.creado.localeCompare(b.creado)),
       reglas: reglas.filter((r) => r.activa),
       esperados: esperados.sort((a, b) => a.fecha.localeCompare(b.fecha)),
-      pagos: pagos.filter((p) => !p.eliminado),
+      pagos: fijos,
       deudas: deudas.filter((d) => !d.eliminado).sort((a, b) => b.creado.localeCompare(a.creado)),
       presupuestos, facturas, ajustes,
     }
