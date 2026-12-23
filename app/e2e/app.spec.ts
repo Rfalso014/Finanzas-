@@ -154,6 +154,7 @@ test('el salario diario se suma por días y se puede pasar a semanal', async ({ 
   await expect(p.getByText('Se suman RD$500 hoy. Después: 23 dic y 24 dic.')).toBeVisible()
   await foto(p, 'salario-diario')
   await p.setViewportSize({ width: 320, height: 640 }); await revisarAncho(p, 'salario'); await p.setViewportSize({ width: 375, height: 812 })
+  await p.getByRole('switch', { name: /Sumarlo solo/ }).click() // aquí se confirma a mano
   await boton(p, 'Guardar mi salario').click()
   await expect(disponible(p)).toHaveText('RD$1,500')
   await expect(boton(p, /^Mi salario/)).toContainText('Llega mañana')
@@ -175,6 +176,41 @@ test('el salario diario se suma por días y se puede pasar a semanal', async ({ 
   await expect(p.getByRole('button', { name: /^Ya recibí Sueldo/ })).toHaveCount(1)
   await irA(p, 'Inicio')
   await expect(disponible(p)).toHaveText('RD$3,000')
+  expect(errores).toEqual([])
+})
+
+test('cobro quincenal: el día 15 la quincena se suma sola otra vez', async ({ page: p }) => {
+  const errores = vigilar(p)
+  await p.clock.setFixedTime(new Date('2027-01-10T10:00:00'))
+  await saldo(p, '1000')
+  await boton(p, /^Mi salario/).click()
+  await p.getByRole('dialog').getByPlaceholder('0').fill('16000')
+  await p.getByLabel('Próximo cobro').fill('2027-01-15')
+  await p.getByLabel('Nombre (opcional)').fill('Quincena')
+  await foto(p, 'salario-quincenal')
+  await boton(p, 'Guardar mi salario').click()
+  await expect(p.locator('.mensaje')).toContainText('Salario guardado.') // antes de adelantar el reloj
+  await expect(disponible(p)).toHaveText('RD$1,000')
+
+  await p.clock.setFixedTime(new Date('2027-01-15T08:00:00'))
+  await p.goto('/')
+  await expect(p.locator('.mensaje')).toContainText('Llegó Quincena: RD$16,000')
+  await expect(disponible(p)).toHaveText('RD$17,000')
+  await expect(boton(p, /^Mi salario/)).toContainText('Llega el 30 ene')
+  await foto(p, 'llego-quincena')
+  await p.goto('/')
+  await expect(disponible(p)).toHaveText('RD$17,000') // abrir otra vez no la repite
+  await p.goto('/ingresos'); await foto(p, 'ingresos-quincenal')
+
+  // La siguiente también; y si aún no te pagaron, se deshace y no vuelve sola.
+  await p.clock.setFixedTime(new Date('2027-01-30T08:00:00'))
+  await p.goto('/')
+  await expect(disponible(p)).toHaveText('RD$33,000')
+  await boton(p, 'Deshacer').click()
+  await expect(disponible(p)).toHaveText('RD$17,000')
+  await p.goto('/')
+  await expect(p.getByText('¿Ya lo recibiste?')).toBeVisible()
+  await expect(disponible(p)).toHaveText('RD$17,000')
   expect(errores).toEqual([])
 })
 

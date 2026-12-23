@@ -59,7 +59,7 @@ export function HojaSalario({ regla }: { regla?: Regla }) {
             {fechas[0] === hoy ? `Se suman ${$real(centavos)} hoy. Después: ${fechas.slice(1).map(fechaCorta).join(' y ')}.` : `Próximos cobros: ${fechas.map(fechaCorta).join(', ')}. ${cuandoLlega(fechas[0]!, hoy)}.`}
           </p>
         )}
-        <Interruptor nombre="Sumarlo solo en su fecha" detalle={ajustes.ingresosAutomaticos ? 'Vale para todos tus ingresos' : 'Ahora lo confirmas tú cuando llega'} activo={ajustes.ingresosAutomaticos} alCambiar={() => void guardarAjuste('ingresosAutomaticos', !ajustes.ingresosAutomaticos)} />
+        <Interruptor nombre="Sumarlo solo en su fecha" detalle={ajustes.salarioAutomatico ? 'Cada día de cobro se suma otra vez' : 'Ahora lo confirmas tú cuando llega'} activo={ajustes.salarioAutomatico} alCambiar={() => void guardarAjuste('salarioAutomatico', !ajustes.salarioAutomatico)} />
         {regla && <button type="button" className="boton-peligro" onClick={() => void ejecutar(() => detenerRegla(regla.id), `${regla.descripcion}: no habrá más cobros.`)}>Ya no recibo este salario</button>}
       </Formulario>
     </Hoja>

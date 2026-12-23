@@ -31,7 +31,7 @@ const CLAVES = { movimientos: 'id', metas: 'id', reglas: 'id', esperados: 'id', 
 type NombreTabla = keyof typeof CLAVES
 const NOMBRES = Object.keys(CLAVES) as NombreTabla[]
 /** El PIN, la huella, ocultar montos y los recordatorios también son de cada teléfono. */
-const AJUSTES_COMUNES = ['simbolo', 'umbrales', 'avisos', 'ingresosAutomaticos']
+const AJUSTES_COMUNES = ['simbolo', 'umbrales', 'avisos', 'salarioAutomatico', 'ingresosAutomaticos']
 
 const tabla = (n: NombreTabla) => bd.table(n) as Table<Record<string, unknown>, string>
 export const tablasQueViajan = () => NOMBRES.map(tabla)

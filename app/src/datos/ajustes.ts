@@ -13,6 +13,9 @@ export interface Ajustes {
   avisos: boolean
   /** Notificaciones del teléfono antes de cada gasto fijo. */
   avisosPagos: boolean
+  /** El salario se suma solo el día de cobro. */
+  salarioAutomatico: boolean
+  /** Lo mismo para los demás ingresos que esperas. */
   ingresosAutomaticos: boolean
   ocultarMontos: boolean
   ultimaCopia: string | null
@@ -24,6 +27,7 @@ export const PREDETERMINADOS: Ajustes = {
   umbrales: [70, 85, 100],
   avisos: true,
   avisosPagos: true,
+  salarioAutomatico: true,
   ingresosAutomaticos: false,
   ocultarMontos: false,
   ultimaCopia: null,

@@ -2,8 +2,9 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { leerAjustes, type Ajustes } from '../datos/ajustes'
 import { bd } from '../datos/bd'
+import { eliminarMovimiento } from '../datos/movimientos'
 import { revisarAlertas } from '../datos/presupuestos'
-import { confirmarVencidos, generarEsperados } from '../datos/recurrentes'
+import { generarEsperados, sumarLlegados } from '../datos/recurrentes'
 import { categoriasGasto, categoriasIngreso } from '../dominio/categorias'
 import { ErrorContable, saldo } from '../dominio/contabilidad'
 import { formatear } from '../dominio/dinero'
@@ -109,16 +110,29 @@ export function Datos({ children }: { children: ReactNode }) {
 
   // Si la app queda abierta y pasa la medianoche, la fecha se actualiza al volver a ella.
   useEffect(() => {
-    const revisar = () => setHoy(fechaHoy())
+    // Solo al volver, no al salir: si no, el aviso de un cobro saldría cuando ya nadie mira.
+    const revisar = () => { if (document.visibilityState === 'visible') setHoy(fechaHoy()) }
     document.addEventListener('visibilitychange', revisar)
     return () => document.removeEventListener('visibilitychange', revisar)
   }, [])
 
-  const automaticos = datos?.ajustes.ingresosAutomaticos
+  // Cada día nuevo se preparan los próximos cobros y se suma el salario que ya tocaba.
+  const salario = datos?.ajustes.salarioAutomatico, otros = datos?.ajustes.ingresosAutomaticos
   useEffect(() => {
-    if (automaticos === undefined) return
-    generarEsperados(hoy).then(() => (automaticos ? confirmarVencidos(hoy) : 0)).catch(console.error)
-  }, [hoy, automaticos])
+    if (salario === undefined || otros === undefined) return
+    const ponerAlDia = async () => {
+      await generarEsperados(hoy)
+      const { ids, total, nombre } = await sumarLlegados({ salario, otros }, hoy)
+      if (!ids.length) return
+      const { ocultarMontos, simbolo } = await leerAjustes()
+      const monto = ocultarMontos ? '' : `: ${formatear(total, simbolo)}`
+      setMensaje({
+        texto: ids.length === 1 ? `Llegó ${nombre}${monto}` : `Llegaron ${ids.length} cobros${monto}`,
+        deshacer: async () => { for (const id of ids) await eliminarMovimiento(id) },
+      })
+    }
+    ponerAlDia().catch(console.error)
+  }, [hoy, salario, otros])
 
   useEffect(() => {
     if (!mensaje) return

@@ -14,7 +14,7 @@ const sumar = (ms: { monto: number }[]) => ms.reduce((s, m) => s + m.monto, 0)
 const COLOR_FRECUENCIA: Record<string, string> = { Diario: ROSA, Quincenal: MORADO, Semanal: AMBAR, Ocasional: VERDE, Mensual: AZUL }
 
 export function Ingresos() {
-  const { movimientos, esperados, reglas, hoy, mes, $, abrir, ejecutar, avisar } = useApp()
+  const { movimientos, esperados, reglas, ajustes, hoy, mes, $, abrir, ejecutar, avisar } = useApp()
   const ingresos = movimientos.filter((m) => m.tipo === 'ingreso')
   const delMes = ingresos.filter((m) => mesDe(m.fecha) === mes)
   const partes = agrupar(delMes, (m) => m.frecuencia ?? 'Ocasional').map((p) => ({ ...p, color: COLOR_FRECUENCIA[p.nombre] ?? GRIS }))
@@ -69,7 +69,7 @@ export function Ingresos() {
       {cercanos.length > 0 && (
         <section>
           <h2>Por recibir</h2>
-          <p className="tenue">Toca el círculo cuando llegue.</p>
+          <p className="tenue">{ajustes.salarioAutomatico && salarios.length ? 'Tu salario se suma solo en su fecha. Si llega antes, toca el círculo.' : 'Toca el círculo cuando llegue.'}</p>
           <ul className="lista">
             {cercanos.map((e) => (
               <li key={e.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

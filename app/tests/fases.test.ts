@@ -9,7 +9,7 @@ import { agruparLineas, recibirFactura, registrarFactura } from '../src/datos/fa
 import { guardarMeta, moverAhorro } from '../src/datos/metas'
 import { crearMovimiento, eliminarMovimiento, restaurarMovimiento } from '../src/datos/movimientos'
 import { guardarPresupuesto, revisarAlertas } from '../src/datos/presupuestos'
-import { confirmarEsperado, confirmarVencidos, crearEsperado, crearRegla, detenerRegla, editarRegla, generarEsperados } from '../src/datos/recurrentes'
+import { confirmarEsperado, confirmarVencidos, crearEsperado, crearRegla, detenerRegla, editarRegla, generarEsperados, sumarLlegados } from '../src/datos/recurrentes'
 import { sugerirCategoria } from '../src/dominio/clasificar'
 import { saldo } from '../src/dominio/contabilidad'
 import { comparar, observar } from '../src/dominio/estadisticas'
@@ -60,6 +60,30 @@ describe('fase 3: ingresos recurrentes', () => {
     expect(await confirmarVencidos()).toBe(2)
     expect(await confirmarVencidos()).toBe(0)
     expect(await disponible()).toBe(300)
+  })
+  it('la quincena se suma sola cada día de cobro, una vez, y solo el salario', async () => {
+    const solo = { salario: true, otros: false }
+    await crearEsperado({ descripcion: 'Bono', monto: 500, categoria: 'Otros', fecha: '2026-01-15' })
+    await bd.reglas.add({ id: 'q', descripcion: 'Quincena', monto: 100, categoria: 'Salario', frecuencia: 'Quincenal', inicio: '2026-01-15', activa: true })
+    await generarEsperados('2026-01-14')
+    expect((await sumarLlegados(solo, '2026-01-14')).total).toBe(0)
+    expect(await sumarLlegados(solo, '2026-01-15')).toMatchObject({ total: 100, nombre: 'Quincena' })
+    expect((await sumarLlegados(solo, '2026-01-29')).total).toBe(0)
+    // Sin abrir la app hasta el 16 de febrero: entran la del 30 y la del 15, cada una con su fecha.
+    await generarEsperados('2026-02-16')
+    expect((await sumarLlegados(solo, '2026-02-16')).ids).toHaveLength(2)
+    expect((await bd.movimientos.toArray()).map((m) => m.fecha).sort()).toEqual(['2026-01-15', '2026-01-30', '2026-02-15'])
+  })
+  it('no vuelve a sumar un cobro que eliminaste ni uno que anotaste a mano', async () => {
+    const solo = { salario: true, otros: false }
+    await bd.reglas.add({ id: 'q', descripcion: 'Quincena', monto: 100, categoria: 'Salario', frecuencia: 'Quincenal', inicio: '2026-01-15', activa: true })
+    await generarEsperados('2026-01-15')
+    const { ids } = await sumarLlegados(solo, '2026-01-15')
+    await eliminarMovimiento(ids[0]!)
+    expect((await sumarLlegados(solo, '2026-01-16')).ids).toEqual([])
+    await crearMovimiento({ tipo: 'ingreso', monto: 90, fecha: '2026-01-29', descripcion: 'Quincena', categoria: 'Salario' })
+    expect((await sumarLlegados(solo, '2026-01-30')).ids).toEqual([])
+    expect(await disponible()).toBe(90)
   })
   it('editar o detener no cambia lo ya recibido', async () => {
     const id = await crearRegla({ descripcion: 'Clases', monto: 100, categoria: 'Otros', frecuencia: 'Semanal', inicio: H })

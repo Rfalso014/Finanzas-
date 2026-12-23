@@ -126,7 +126,31 @@ export function omitirEsperado(id: string, omitir = true): Promise<void> {
   })
 }
 
-/** Solo si el usuario activó la suma automática: confirma lo que ya llegó a su fecha. */
+/**
+ * Suma sin preguntar lo que ya llegó a su fecha, con la fecha en que tocaba aunque abras la app días después.
+ * Hay dos casos que se dejan pendientes para que decidas tú:
+ *  - ya lo habías eliminado: si volviera solo, no habría forma de quitarlo;
+ *  - ya anotaste ese salario a mano: sumarlo otra vez lo contaría doble.
+ */
+export function sumarLlegados(que: { salario: boolean; otros: boolean }, h = hoy()): Promise<{ ids: string[]; total: number; nombre: string }> {
+  return enTransaccion(async () => {
+    const vencidos = await bd.esperados.where('estado').equals('pendiente')
+      .filter((e) => e.fecha <= h && (e.categoria === 'Salario' ? que.salario : que.otros)).toArray()
+    const aMano = await bd.movimientos.filter((m) => m.tipo === 'ingreso' && m.categoria === 'Salario' && !m.esperadoId && !m.eliminado).toArray()
+    const r = { ids: [] as string[], total: 0, nombre: '' }
+    for (const e of vencidos) {
+      if (await bd.movimientos.where('esperadoId').equals(e.id).count()) continue
+      const margen = e.frecuencia === 'Diario' ? 0 : 3 // a veces pagan unos días antes o después
+      if (e.categoria === 'Salario' && aMano.some((m) => Math.abs(diasEntre(m.fecha, e.fecha)) <= margen)) continue
+      r.ids.push(await confirmarEsperado(e.id, e.fecha))
+      r.total += e.monto
+      r.nombre = e.descripcion
+    }
+    return r
+  })
+}
+
+/** Botón "Ya recibí los que tocaban": confirma todo lo que ya llegó a su fecha. */
 export function confirmarVencidos(h = hoy()): Promise<number> {
   return enTransaccion(async () => {
     const vencidos = await bd.esperados.where('estado').equals('pendiente').filter((e) => e.fecha <= h).toArray()

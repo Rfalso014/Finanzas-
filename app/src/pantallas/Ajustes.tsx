@@ -39,7 +39,8 @@ export function Ajustes() {
         <Interruptor nombre="Avisos de límites" detalle="Aparecen al registrar un gasto y en Inicio" activo={ajustes.avisos} alCambiar={() => guardarAjuste('avisos', !ajustes.avisos)} />
         {esNativa && <Interruptor nombre="Recordar gastos fijos" detalle="Notificación el día antes y el mismo día, a las 9 a. m." activo={ajustes.avisosPagos} alCambiar={() => guardarAjuste('avisosPagos', !ajustes.avisosPagos)} />}
         <Interruptor nombre="Ocultar montos" detalle="Muestra puntos en lugar de cifras" activo={ajustes.ocultarMontos} alCambiar={() => guardarAjuste('ocultarMontos', !ajustes.ocultarMontos)} />
-        <Interruptor nombre="Sumar ingresos en su fecha" detalle="Si está apagado, los confirmas tú" activo={ajustes.ingresosAutomaticos} alCambiar={() => guardarAjuste('ingresosAutomaticos', !ajustes.ingresosAutomaticos)} />
+        <Interruptor nombre="Sumar el salario en su fecha" detalle="Si está apagado, lo confirmas tú" activo={ajustes.salarioAutomatico} alCambiar={() => guardarAjuste('salarioAutomatico', !ajustes.salarioAutomatico)} />
+        <Interruptor nombre="Sumar otros ingresos en su fecha" detalle="Si está apagado, los confirmas tú" activo={ajustes.ingresosAutomaticos} alCambiar={() => guardarAjuste('ingresosAutomaticos', !ajustes.ingresosAutomaticos)} />
       </section>
 
       <section>
