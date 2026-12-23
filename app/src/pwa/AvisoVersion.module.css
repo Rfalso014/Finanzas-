@@ -16,3 +16,7 @@
 }
 .aviso span { flex: 1; }
 .aviso button { min-height: 48px; padding: 0 14px; border: 0; background: none; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+/* Mientras se actualiza: el texto, la barra y la explicación van uno debajo del otro. */
+.avance { --barra: #35b884; display: block; padding: 16px 20px; }
+.avance p > span { flex: none; }
+.avance button { padding: 0; color: inherit; }

@@ -1,6 +1,7 @@
 import { App } from '@capacitor/app'
 import { useEffect, useState } from 'react'
-import { Actualizaciones, type VersionPublicada } from './actualizaciones'
+import { BarraAvance } from './BarraAvance'
+import { Actualizaciones, actualizar, useAvance, type VersionPublicada } from './actualizaciones'
 
 /** Sección de Configuración que solo aparece en el APK. */
 export function TarjetaVersion() {
@@ -18,6 +19,7 @@ export function TarjetaVersion() {
     return () => document.removeEventListener('visibilitychange', mirar)
   }, [])
 
+  const avance = useAvance()
   const buscar = async () => {
     setEstado('Buscando…')
     try {
@@ -27,13 +29,15 @@ export function TarjetaVersion() {
     } catch { setEstado('No se pudo comprobar. Revisa tu conexión a Internet.') }
   }
 
+  if (nueva && avance.fase !== 'quieta') return <section className="pila"><h2>Actualizaciones</h2><div><BarraAvance avance={avance} nueva={nueva} /></div></section>
+
   return (
     <section>
       <h2>Actualizaciones</h2>
       <p className="tenue" role="status" style={{ margin: '6px 0 14px' }}>{estado || `Tienes la versión ${version}. Te avisaremos cuando haya otra.`}</p>
       <div className="fila-botones">
         {nueva
-          ? <button type="button" className="boton-primario" onClick={() => void Actualizaciones.descargar(nueva).catch(() => setEstado('No se pudo abrir la descarga.'))}>Descargar</button>
+          ? <button type="button" className="boton-primario" onClick={() => void actualizar()}>Actualizar</button>
           : <button type="button" className="boton-suave" onClick={() => void buscar()}>Buscar ahora</button>}
         {!permitidos && <button type="button" className="boton-borde" onClick={() => void Actualizaciones.abrirAjustesDeAvisos().catch(console.error)}>Activar avisos</button>}
       </div>

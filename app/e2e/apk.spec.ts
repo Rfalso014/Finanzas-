@@ -16,7 +16,7 @@ async function comoApk(p: Page, version: { hayNueva: boolean } | null) {
       androidBridge: { postMessage() {} },
       Capacitor: {
         PluginHeaders: [
-          metodos('Actualizaciones', ['revisar', 'descargar', 'avisosPermitidos', 'abrirAjustesDeAvisos']),
+          metodos('Actualizaciones', ['revisar', 'actualizar', 'descargar', 'avisosPermitidos', 'abrirAjustesDeAvisos', 'removeListener'], ['addListener']),
           metodos('App', ['getInfo', 'minimizeApp', 'removeListener'], ['addListener']),
           metodos('Recordatorios', ['programar']),
           metodos('SystemBars', ['setStyle']),
@@ -26,25 +26,44 @@ async function comoApk(p: Page, version: { hayNueva: boolean } | null) {
           if (metodo === 'programar') Object.assign(window, { avisos: (datos as { avisos: unknown[] }).avisos })
           if (metodo === 'setStyle') { const { bar, style } = datos as { bar: string; style: string }; Object.assign(window, { [`barra${bar}`]: style }) }
           llamadas.push(`${plugin}.${metodo}`)
+          if (metodo === 'actualizar') return new Promise((_, no) => Object.assign(window, { fallar: (m: string) => no(new Error(m)) }))
           const r = respuestas[`${plugin}.${metodo}`]
           if (r === null) throw new Error('sin conexión')
           return r ?? {}
         },
-        nativeCallback: (_p: string, _m: string, o: { eventName: string }, f: (e: unknown) => void) => { if (o.eventName === 'backButton') Object.assign(window, { atras: () => f({ canGoBack: true }) }); return '1' },
+        nativeCallback: (_p: string, _m: string, o: { eventName: string }, f: (e: unknown) => void) => { Object.assign(window, { [`emitir_${o.eventName}`]: f }); if (o.eventName === 'backButton') Object.assign(window, { atras: () => f({ canGoBack: true }) }); return '1' },
       },
     })
   }, version)
 }
 const llamadas = (p: Page) => p.evaluate(() => (window as unknown as { llamadas: string[] }).llamadas)
 
-test('APK: avisa de la versión nueva y abre la descarga', async ({ page: p }) => {
+test('APK: avisa de la versión nueva, la descarga con barra y la instala', async ({ page: p }) => {
   const errores: string[] = []
   p.on('pageerror', (e) => errores.push(e.message))
   await comoApk(p, { hayNueva: true })
   await p.goto('/')
   await expect(p.getByText('Versión 9.9 disponible.')).toBeVisible()
   if (process.env.FOTOS) await p.screenshot({ path: `${process.env.FOTOS}/apk-aviso.png` })
-  await p.getByRole('button', { name: 'Descargar' }).click()
+  await p.getByRole('button', { name: 'Actualizar' }).click()
+  const barra = p.getByRole('progressbar', { name: 'Actualización' })
+  await expect(barra).not.toHaveAttribute('aria-valuenow') // aún no se sabe el tamaño
+  const emitir = (evento: string, datos: object) => p.evaluate(([e, d]) => (window as unknown as Record<string, (x: unknown) => void>)[`emitir_${e as string}`]!(d), [evento, datos] as const)
+  await emitir('progreso', { porciento: 45 })
+  await expect(barra).toHaveAttribute('aria-valuenow', '45')
+  await expect(p.getByText('Descargando 9.9')).toBeVisible()
+  if (process.env.FOTOS) { await p.waitForTimeout(400); await p.screenshot({ path: `${process.env.FOTOS}/apk-barra.png` }) }
+  await emitir('instalando', {})
+  await expect(p.getByText('La app se cerrará un momento')).toBeVisible()
+  if (process.env.FOTOS) await p.screenshot({ path: `${process.env.FOTOS}/apk-instalando.png` })
+  // Si falla, se explica y queda el navegador como salida
+  await p.evaluate(() => (window as unknown as { fallar: (m: string) => void }).fallar('Cancelaste la instalación.'))
+  await expect(p.getByRole('alert')).toHaveText('Cancelaste la instalación.')
+  if (process.env.FOTOS) await p.screenshot({ path: `${process.env.FOTOS}/apk-error.png` })
+  await p.getByRole('button', { name: 'Reintentar' }).click()
+  await expect(barra).toBeVisible()
+  await p.evaluate(() => (window as unknown as { fallar: (m: string) => void }).fallar('No se pudo descargar.'))
+  await p.getByRole('button', { name: 'Navegador' }).click()
   expect(await llamadas(p)).toContain('Actualizaciones.descargar')
   await expect(p.getByRole('region', { name: 'Instalar la app' })).toHaveCount(0)
   expect(await p.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0)

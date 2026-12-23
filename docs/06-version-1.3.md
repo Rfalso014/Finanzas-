@@ -33,3 +33,7 @@ npm run e2e      # pantallas completas, en Edge
 ```
 
 `./publicar.sh` (sin nada más) publica la versión que diga `version.json`.
+
+## Logo (1.4)
+
+El dibujo está en `app/logo/logo.svg`. Si lo cambias, ejecuta `node logo/crear-iconos.mjs` dentro de `app/`: crea el icono, el de un solo color, el de las notificaciones y los de la web. El color de fondo de Android está en `res/values/ic_launcher_background.xml`.

@@ -1,5 +1,10 @@
-<!-- Android pinta los iconos de notificación de un solo color: por eso es solo la silueta. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M12,4a8,8 0,1 1,-7.9 9.3" />
-    <path android:fillColor="#FFFFFFFF" android:pathData="M12,9.6a2.4,2.4 0,1 1,0 4.8a2.4,2.4 0,1 1,0 -4.8z" />
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Creado por app/logo/crear-iconos.mjs: no lo edites a mano. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="48" android:viewportHeight="48">
+    <group android:translateX="-27" android:translateY="-26.5">
+        <path android:fillColor="#FFFFFF" android:pathData="M47.25 50A2.75 2.75 0 0 1 52.75 50V62H47.25Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M51.5 50C51.5 36 59 29 71 29C71 43 64 50 51.5 50Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M48.5 54C48.500 44 42 38.500 31 38.500C31 49 37.500 54 48.500 54Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M37.500 61H62.500A5.500 5.500 0 0 1 62.500 72H37.500A5.500 5.500 0 0 1 37.500 61Z" />
+    </group>
 </vector>

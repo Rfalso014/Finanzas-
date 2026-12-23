@@ -8,7 +8,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import android.net.Uri;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
@@ -49,9 +48,9 @@ final class Avisos {
         NotificationManager gestor = c.getSystemService(NotificationManager.class);
         gestor.createNotificationChannel(new NotificationChannel(CANAL, "Actualizaciones", NotificationManager.IMPORTANCE_DEFAULT));
 
-        Intent descargar = new Intent(Intent.ACTION_VIEW, Uri.parse(v.enlace())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        PendingIntent alTocar = PendingIntent.getActivity(c, 0, descargar, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        String texto = (v.novedades + " Toca para descargarla.").trim();
+        // Abre la app: allí aparece el botón Actualizar.
+        PendingIntent alTocar = abrirApp(c, 0);
+        String texto = (v.novedades + " Toca para actualizar.").trim();
         gestor.notify(ID, new NotificationCompat.Builder(c, CANAL)
             .setSmallIcon(R.drawable.ic_aviso)
             .setColor(0xFF0B6B49)
@@ -64,17 +63,36 @@ final class Avisos {
         preferencias(c).edit().putLong(AVISADA, v.codigo).apply();
     }
 
+    /** Confirma que la actualización terminó. Usa el mismo número que el aviso de versión nueva, así que lo reemplaza. */
+    static void notificarActualizada(Context c) {
+        if (!permitidos(c)) return;
+        NotificationManager gestor = c.getSystemService(NotificationManager.class);
+        gestor.createNotificationChannel(new NotificationChannel(CANAL, "Actualizaciones", NotificationManager.IMPORTANCE_DEFAULT));
+        gestor.notify(ID, new NotificationCompat.Builder(c, CANAL)
+            .setSmallIcon(R.drawable.ic_aviso)
+            .setColor(0xFF0B6B49)
+            .setContentTitle("Finanzas se actualizó")
+            .setContentText("Tus datos siguen ahí. Toca para abrirla.")
+            .setContentIntent(abrirApp(c, 0))
+            .setAutoCancel(true)
+            .build());
+    }
+
+    private static PendingIntent abrirApp(Context c, int numero) {
+        Intent abrir = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+        return PendingIntent.getActivity(c, numero, abrir, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
     /** Al tocarlo se abre la app. En la pantalla bloqueada, Android respeta si el usuario oculta el contenido. */
     static void notificarPago(Context c, int id, String titulo, String texto) {
         if (!permitidos(c)) return;
         NotificationManager gestor = c.getSystemService(NotificationManager.class);
         gestor.createNotificationChannel(new NotificationChannel(CANAL_PAGOS, "Pagos fijos", NotificationManager.IMPORTANCE_DEFAULT));
 
-        Intent abrir = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
-        PendingIntent alTocar = PendingIntent.getActivity(c, 1, abrir, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent alTocar = abrirApp(c, 1);
         gestor.notify(id, new NotificationCompat.Builder(c, CANAL_PAGOS)
             .setSmallIcon(R.drawable.ic_aviso)
-            .setColor(0xFFB3265F)
+            .setColor(0xFF0B6B49)
             .setContentTitle(titulo)
             .setContentText(texto)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)

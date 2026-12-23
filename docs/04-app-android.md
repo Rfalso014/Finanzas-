@@ -31,7 +31,9 @@ Si algo falla, no publica.
 
 1. `RevisorDeVersiones.java` lee `version.json` en GitHub cada 12 horas aproximadamente, aunque la app esté cerrada.
 2. Si `codigo` es mayor que el instalado, `Avisos.java` muestra una notificación. Una sola vez por versión.
-3. Al tocarla se descarga el APK. Android pide confirmar la instalación.
+3. Al tocarla se abre la app. **Actualizar** descarga el APK con una barra de carga (`Descarga.java`) y lo entrega a Android (`Instalador.java`).
+   La primera vez hay que permitir «Instalar apps desconocidas» a Finanzas. Desde Android 12 no suele pedir más confirmaciones; antes, sí.
+   Android cierra la app para instalar y `AppActualizada.java` deja un aviso para volver a abrirla. Si algo falla, queda el botón «Navegador».
 4. Al abrir la app también se comprueba, y aparece un aviso abajo.
 
 No se envía ningún dato de tus cuentas. **El repositorio debe seguir siendo público**: si pasa a privado, la app no
