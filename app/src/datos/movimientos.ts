@@ -1,11 +1,12 @@
 import { ErrorContable, saldo, validar } from '../dominio/contabilidad'
 import { hoy } from '../dominio/fechas'
+import { abonado } from '../dominio/plan'
 import { PRINCIPAL, type Movimiento } from '../dominio/tipos'
 import { anotar, bd, enTransaccion } from './bd'
 
 export type DatosMovimiento = Omit<Movimiento, 'id' | 'creado' | 'eliminado' | 'origen' | 'destino'> & { tipo: 'ingreso' | 'gasto' }
 
-const nombre = { apertura: 'Saldo inicial', ingreso: 'Ingreso', gasto: 'Gasto', transferencia: 'Movimiento de ahorro' }
+const nombre = { apertura: 'Saldo inicial', ingreso: 'Ingreso', gasto: 'Gasto', transferencia: 'Movimiento de ahorro', deuda: 'Movimiento de deuda' }
 
 /** Guarda un movimiento nuevo ya completo. Lo usan todos los demás módulos. */
 export function insertar(m: Omit<Movimiento, 'id' | 'creado'>): Promise<string> {
@@ -34,7 +35,7 @@ export type CambiosMovimiento = Partial<Pick<Movimiento, 'monto' | 'fecha' | 'de
 export function editarMovimiento(id: string, cambios: CambiosMovimiento): Promise<Movimiento> {
   return enTransaccion(async () => {
     const antes = await buscar(id)
-    if (antes.eliminado || antes.tipo === 'transferencia') throw new ErrorContable('Este movimiento no se puede editar.')
+    if (antes.eliminado || antes.tipo === 'transferencia' || antes.tipo === 'deuda') throw new ErrorContable('Este movimiento no se puede editar.')
     const despues = { ...antes, ...cambios }
     validar(despues, hoy())
     await bd.movimientos.put(despues)
@@ -64,6 +65,11 @@ export function restaurarMovimiento(id: string): Promise<void> {
     if (antes.tipo === 'transferencia') await exigirSaldo(antes.origen!, antes.monto)
     if (antes.esperadoId && (await bd.movimientos.where('esperadoId').equals(antes.esperadoId).filter((m) => !m.eliminado).count()))
       throw new ErrorContable('Ese ingreso ya se confirmó otra vez.')
+    if (antes.pagoId && (await bd.movimientos.filter((m) => m.pagoId === antes.pagoId && !m.eliminado).count()))
+      throw new ErrorContable('Ese pago ya se registró otra vez.')
+    const deuda = antes.deudaId ? await bd.deudas.get(antes.deudaId) : undefined
+    if (deuda && abonado(deuda, [...(await bd.movimientos.toArray()), { ...antes, eliminado: undefined }]) > deuda.total)
+      throw new ErrorContable('Con ese abono se pagaría más de lo que se debe.')
     const { eliminado: _, ...despues } = antes
     await bd.movimientos.put(despues)
     await sincronizarVinculos(despues)

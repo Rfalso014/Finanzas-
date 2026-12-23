@@ -27,12 +27,14 @@ export interface Resumen {
   gastos: Centavos
   /** Aportes menos retiros. Puede ser negativo si retiraste más de lo que ahorraste. */
   ahorro: Centavos
+  /** Lo que entró por préstamos y abonos menos lo que salió. */
+  deudas: Centavos
   saldoFinal: Centavos
 }
 
-/** Cuadre de la cuenta principal entre dos fechas. Siempre: inicial + ingresos - gastos - ahorro = final. */
+/** Cuadre de la cuenta principal entre dos fechas. Siempre: inicial + ingresos - gastos - ahorro + deudas = final. */
 export function resumir(movimientos: Movimiento[], desde: Fecha, hasta: Fecha): Resumen {
-  const r: Resumen = { saldoInicial: 0, ingresos: 0, gastos: 0, ahorro: 0, saldoFinal: 0 }
+  const r: Resumen = { saldoInicial: 0, ingresos: 0, gastos: 0, ahorro: 0, deudas: 0, saldoFinal: 0 }
   for (const m of movimientos) {
     if (m.eliminado || m.fecha > hasta) continue
     const efecto = (m.destino === PRINCIPAL ? m.monto : 0) - (m.origen === PRINCIPAL ? m.monto : 0)
@@ -40,9 +42,10 @@ export function resumir(movimientos: Movimiento[], desde: Fecha, hasta: Fecha): 
     if (m.fecha < desde || m.tipo === 'apertura') r.saldoInicial += efecto
     else if (m.tipo === 'ingreso') r.ingresos += efecto
     else if (m.tipo === 'gasto') r.gastos -= efecto
+    else if (m.tipo === 'deuda') r.deudas += efecto
     else r.ahorro -= efecto
   }
-  r.saldoFinal = r.saldoInicial + r.ingresos - r.gastos - r.ahorro
+  r.saldoFinal = r.saldoInicial + r.ingresos - r.gastos - r.ahorro + r.deudas
   return r
 }
 
@@ -59,6 +62,7 @@ export function validar(m: Movimiento, hoy: Fecha): void {
     ingreso: !m.origen && !!m.destino,
     gasto: !!m.origen && !m.destino,
     transferencia: !!m.origen && !!m.destino && m.origen !== m.destino,
+    deuda: !!m.deudaId && !!m.origen !== !!m.destino,
   }
   if (!cuentas[m.tipo]) throw new ErrorContable('Las cuentas de este movimiento no son correctas.')
 }

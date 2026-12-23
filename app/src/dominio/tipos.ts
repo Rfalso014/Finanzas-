@@ -1,5 +1,5 @@
 import type { Centavos } from './dinero'
-import type { Fecha } from './fechas'
+import type { Fecha, Mes } from './fechas'
 
 /** Cuenta de donde sale y a donde entra el dinero de todos los días. */
 export const PRINCIPAL = 'principal'
@@ -21,8 +21,9 @@ export type FrecuenciaFija = Exclude<Frecuencia, 'Ocasional'>
  *  - ingreso:       entra desde fuera.
  *  - gasto:         sale hacia fuera.
  *  - transferencia: pasa entre tus cuentas (por ejemplo, a una meta). Ni ingreso ni gasto.
+ *  - deuda:         dinero prestado o devuelto. Cambia lo que tienes, pero tampoco es ingreso ni gasto.
  */
-export type TipoMovimiento = 'apertura' | 'ingreso' | 'gasto' | 'transferencia'
+export type TipoMovimiento = 'apertura' | 'ingreso' | 'gasto' | 'transferencia' | 'deuda'
 
 export interface Movimiento {
   id: string
@@ -43,6 +44,9 @@ export interface Movimiento {
   esperadoId?: string
   /** Factura de la que salió este movimiento. */
   facturaId?: string
+  /** "pago:mes" del pago fijo que cubre este gasto. */
+  pagoId?: string
+  deudaId?: string
   creado: string
   /** Con fecha aquí, el movimiento no cuenta, pero sigue en el historial. */
   eliminado?: string
@@ -81,6 +85,31 @@ export interface Esperado {
   categoria: string
   frecuencia: Frecuencia
   estado: 'pendiente' | 'recibido' | 'omitido'
+}
+
+export interface PagoFijo {
+  id: string
+  nombre: string
+  monto: Centavos
+  /** Del 1 al 31. En los meses más cortos se usa el último día. */
+  dia: number
+  categoria: string
+  metodo: string
+  /** Primer mes en que cuenta. */
+  desde: Mes
+  creado: string
+  eliminado?: string
+}
+
+export interface Deuda {
+  id: string
+  nombre: string
+  nota?: string
+  /** cobrar: me deben. pagar: debo. */
+  lado: 'cobrar' | 'pagar'
+  total: Centavos
+  creado: string
+  eliminado?: string
 }
 
 export interface Presupuesto {

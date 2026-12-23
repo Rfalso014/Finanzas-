@@ -14,7 +14,7 @@ const suelto = z.looseObject({})
 
 /** Se revisa todo antes de tocar la base: una copia dañada no puede borrar tus datos actuales. */
 const esquemaTablas = z.object({
-  movimientos: z.array(z.looseObject({ id, tipo: z.enum(['apertura', 'ingreso', 'gasto', 'transferencia']), monto, fecha, descripcion: z.string() })),
+  movimientos: z.array(z.looseObject({ id, tipo: z.enum(['apertura', 'ingreso', 'gasto', 'transferencia', 'deuda']), monto, fecha, descripcion: z.string() })),
   metas: z.array(z.looseObject({ id, nombre: z.string(), objetivo: monto })),
   reglas: z.array(z.looseObject({ id, monto, inicio: fecha })),
   esperados: z.array(z.looseObject({ id, monto, fecha, estado: z.enum(['pendiente', 'recibido', 'omitido']) })),
@@ -23,6 +23,9 @@ const esquemaTablas = z.object({
   facturas: z.array(z.intersection(esquemaFactura, z.looseObject({ estado: z.enum(['pendiente', 'registrada', 'descartada']), recibida: z.string() }))),
   historial: z.array(suelto),
   ajustes: z.array(z.object({ clave: z.string(), valor: z.unknown() })),
+  // Las copias hechas antes de la app 1.2 no traen estas tablas: se restauran vacías.
+  pagos: z.array(z.looseObject({ id, nombre: z.string(), monto, dia: z.number().int().min(1).max(31), categoria: z.string(), metodo: z.string(), desde: z.string() })).default([]),
+  deudas: z.array(z.looseObject({ id, nombre: z.string(), lado: z.enum(['cobrar', 'pagar']), total: monto })).default([]),
 })
 
 const esquemaArchivo = z.object({

@@ -9,16 +9,16 @@ import { gastadoEn } from '../dominio/presupuestos'
 import { CATEGORIAS_GASTO, CATEGORIAS_INGRESO, FRECUENCIAS, METODOS, TIPOS_GASTO, type Frecuencia, type Movimiento } from '../dominio/tipos'
 import { useApp } from '../estado/contexto'
 
-export function HojaMovimiento({ clase, editar }: { clase: 'gasto' | 'ingreso'; editar?: Movimiento }) {
+export function HojaMovimiento({ clase, editar, inicial }: { clase: 'gasto' | 'ingreso'; editar?: Movimiento; inicial?: { monto: string; categoria: string; metodo?: string } }) {
   const { hoy, disponible, movimientos, presupuestos, $, $real, ejecutar, cerrar } = useApp()
   const esGasto = clase === 'gasto'
-  const [monto, setMonto] = useState(editar ? aTexto(editar.monto) : '')
+  const [monto, setMonto] = useState(editar ? aTexto(editar.monto) : inicial?.monto ?? '')
   const [descripcion, setDescripcion] = useState(editar?.descripcion ?? '')
-  const [categoria, setCategoria] = useState(editar?.categoria ?? (esGasto ? 'Alimentación' : 'Salario'))
+  const [categoria, setCategoria] = useState(editar?.categoria ?? inicial?.categoria ?? (esGasto ? 'Alimentación' : 'Salario'))
   const [fecha, setFecha] = useState(editar?.fecha ?? hoy)
   const [tipoGasto, setTipoGasto] = useState(editar?.tipoGasto ?? 'Variable')
   const [frecuencia, setFrecuencia] = useState<Frecuencia>(editar?.frecuencia ?? 'Ocasional')
-  const [metodo, setMetodo] = useState(editar?.metodo ?? 'Efectivo')
+  const [metodo, setMetodo] = useState(editar?.metodo ?? inicial?.metodo ?? 'Efectivo')
   const [notas, setNotas] = useState(editar?.notas ?? '')
 
   const centavos = leerMonto(monto) ?? 0

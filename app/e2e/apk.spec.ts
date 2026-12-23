@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 async function comoApk(p: Page, version: { hayNueva: boolean } | null) {
   await p.addInitScript((v) => {
     const respuestas: Record<string, unknown> = {
-      'Actualizaciones.revisar': v && { nombre: '1.2', novedades: 'Mejoras.', enlace: 'https://github.com/x', ...v },
+      'Actualizaciones.revisar': v && { nombre: '9.9', novedades: 'Mejoras.', enlace: 'https://github.com/x', ...v },
       'Actualizaciones.avisosPermitidos': { permitidos: false },
       'App.getInfo': { version: '1.1' },
       'NativeBiometric.isAvailable': { isAvailable: true },
@@ -18,10 +18,12 @@ async function comoApk(p: Page, version: { hayNueva: boolean } | null) {
         PluginHeaders: [
           metodos('Actualizaciones', ['revisar', 'descargar', 'avisosPermitidos', 'abrirAjustesDeAvisos']),
           metodos('App', ['getInfo', 'minimizeApp', 'removeListener'], ['addListener']),
+          metodos('Recordatorios', ['programar']),
           metodos('SystemBars', ['setStyle']),
           metodos('NativeBiometric', ['isAvailable', 'verifyIdentity']),
         ],
-        nativePromise: async (plugin: string, metodo: string) => {
+        nativePromise: async (plugin: string, metodo: string, datos: unknown) => {
+          if (metodo === 'programar') Object.assign(window, { avisos: (datos as { avisos: unknown[] }).avisos })
           llamadas.push(`${plugin}.${metodo}`)
           const r = respuestas[`${plugin}.${metodo}`]
           if (r === null) throw new Error('sin conexión')
@@ -39,7 +41,7 @@ test('APK: avisa de la versión nueva y abre la descarga', async ({ page: p }) =
   p.on('pageerror', (e) => errores.push(e.message))
   await comoApk(p, { hayNueva: true })
   await p.goto('/')
-  await expect(p.getByText('Versión 1.2 disponible.')).toBeVisible()
+  await expect(p.getByText('Versión 9.9 disponible.')).toBeVisible()
   if (process.env.FOTOS) await p.screenshot({ path: `${process.env.FOTOS}/apk-aviso.png` })
   await p.getByRole('button', { name: 'Descargar' }).click()
   expect(await llamadas(p)).toContain('Actualizaciones.descargar')
@@ -69,4 +71,25 @@ test('APK: sin Internet no molesta, y al buscar lo explica', async ({ page: p })
   await p.getByRole('button', { name: 'Buscar ahora' }).click()
   await expect(p.getByText('No se pudo comprobar.')).toBeVisible()
   await expect(p.getByText('disponible.')).toHaveCount(0)
+})
+
+test('APK: programa los avisos de pagos fijos y los quita al pagar', async ({ page: p }) => {
+  await comoApk(p, { hayNueva: false })
+  await p.clock.setFixedTime(new Date('2026-12-22T10:00:00'))
+  const avisos = () => p.evaluate(() => (window as unknown as { avisos: { momento: number; titulo: string; texto: string }[] }).avisos)
+  await p.goto('/pagos')
+  await p.getByRole('button', { name: 'Agregar pago fijo' }).click()
+  await p.getByRole('dialog').getByPlaceholder('0').fill('1800')
+  await p.getByLabel('Nombre del pago').fill('Internet')
+  await p.getByLabel('Día del mes').fill('24')
+  await p.getByRole('button', { name: 'Crear pago fijo' }).click()
+  await expect.poll(async () => (await avisos()).length).toBe(6)
+  expect((await avisos())[0]).toEqual({ momento: new Date('2026-12-23T09:00:00').getTime(), titulo: 'Internet vence mañana', texto: 'RD$1,800. Márcalo como pagado cuando lo hagas.' })
+  await p.getByRole('button', { name: 'Marcar Internet como pagado' }).click()
+  await expect.poll(async () => (await avisos()).length).toBe(4)
+  await p.goto('/ajustes')
+  await p.getByRole('switch', { name: /Ocultar montos/ }).click()
+  await expect.poll(async () => (await avisos())[0]!.texto).toBe('Márcalo como pagado cuando lo hagas.')
+  await p.getByRole('switch', { name: /Recordar pagos/ }).click()
+  await expect.poll(async () => (await avisos()).length).toBe(0)
 })

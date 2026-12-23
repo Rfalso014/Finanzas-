@@ -2,17 +2,17 @@
   position: fixed;
   z-index: 3;
   left: 50%;
-  bottom: calc(var(--alto-barra) + 44px);
+  bottom: calc(var(--alto-barra) + 40px);
   width: min(calc(100% - 32px), 448px);
   transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 6px 6px 6px 16px;
-  border-radius: 14px;
-  background: #10202c;
+  border-radius: 18px;
+  background: #1b1430;
   color: #fff;
   box-shadow: 0 8px 24px #0006;
 }
 .aviso span { flex: 1; }
-.aviso button { min-height: 48px; padding: 0 14px; border: 0; background: none; color: #ffc46b; font-weight: 640; }
+.aviso button { min-height: 48px; padding: 0 14px; border: 0; background: none; color: #ffd27a; font-weight: 700; }

@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { Campo, CampoMonto, Formulario } from '../componentes/Controles'
 import { Hoja } from '../componentes/Hoja'
-import { eliminarMeta, guardarMeta, moverAhorro } from '../datos/metas'
-import { eliminarMovimiento } from '../datos/movimientos'
+import { eliminarMeta, guardarMeta } from '../datos/metas'
 import { saldo } from '../dominio/contabilidad'
 import { aTexto, leerMonto } from '../dominio/dinero'
 import type { Meta } from '../dominio/tipos'
@@ -20,10 +19,10 @@ async function reducir(archivo: File): Promise<string> {
   return lienzo.toDataURL('image/jpeg', 0.8)
 }
 
-export function HojaMeta({ meta }: { meta?: Meta }) {
+export function HojaMeta({ meta, inicial }: { meta?: Meta; inicial?: { nombre: string; objetivo: string } }) {
   const { movimientos, $real, cerrar, ejecutar } = useApp()
-  const [nombre, setNombre] = useState(meta?.nombre ?? '')
-  const [objetivo, setObjetivo] = useState(meta ? aTexto(meta.objetivo) : '')
+  const [nombre, setNombre] = useState(meta?.nombre ?? inicial?.nombre ?? '')
+  const [objetivo, setObjetivo] = useState(meta ? aTexto(meta.objetivo) : inicial?.objetivo ?? '')
   const [fechaLimite, setFechaLimite] = useState(meta?.fechaLimite ?? '')
   const [descripcion, setDescripcion] = useState(meta?.descripcion ?? '')
   const [imagen, setImagen] = useState(meta?.imagen)
@@ -65,30 +64,6 @@ export function HojaMeta({ meta }: { meta?: Meta }) {
           </button>
         </div>
       )}
-    </Hoja>
-  )
-}
-
-export function HojaAhorro({ meta, sentido }: { meta: Meta; sentido: 'aportar' | 'retirar' }) {
-  const { disponible, movimientos, $, $real, cerrar, ejecutar } = useApp()
-  const [monto, setMonto] = useState('')
-  const centavos = leerMonto(monto) ?? 0
-  const aportar = sentido === 'aportar'
-  const tope = aportar ? disponible : saldo(movimientos, meta.id)
-  const pista =
-    centavos > tope ? (aportar ? `Solo tienes ${$real(tope)} disponibles.` : `La meta solo tiene ${$real(tope)}.`)
-    : aportar ? `Pasa de tu disponible a la meta. Te quedarán ${$real(disponible - centavos)}.`
-    : `Vuelve a tu disponible: ${$real(disponible + centavos)}. No cuenta como ingreso.`
-  return (
-    <Hoja titulo={`${aportar ? 'Agregar a' : 'Retirar de'} ${meta.nombre}`} alCerrar={cerrar}>
-      <Formulario boton={aportar ? 'Agregar a la meta' : 'Retirar'} listo={centavos > 0 && centavos <= tope}
-        alEnviar={() => ejecutar(() => moverAhorro(meta.id, centavos, sentido), `${aportar ? 'Aporte' : 'Retiro'} de ${$(centavos)} guardado.`, eliminarMovimiento)}>
-        <CampoMonto valor={monto} alCambiar={setMonto} />
-        <div className="fila-botones">
-          {[500, 1000, 2000].map((n) => <button key={n} type="button" className="boton-borde" style={{ padding: 0 }} onClick={() => setMonto(aTexto(centavos + n * 100))}>+{$real(n * 100)}</button>)}
-        </div>
-        <p className="pista">{pista}</p>
-      </Formulario>
     </Hoja>
   )
 }

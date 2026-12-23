@@ -11,6 +11,8 @@ export interface Ajustes {
   simbolo: string
   umbrales: number[]
   avisos: boolean
+  /** Notificaciones del teléfono antes de cada pago fijo. */
+  avisosPagos: boolean
   ingresosAutomaticos: boolean
   ocultarMontos: boolean
   ultimaCopia: string | null
@@ -21,6 +23,7 @@ export const PREDETERMINADOS: Ajustes = {
   simbolo: 'RD$',
   umbrales: [70, 85, 100],
   avisos: true,
+  avisosPagos: true,
   ingresosAutomaticos: false,
   ocultarMontos: false,
   ultimaCopia: null,

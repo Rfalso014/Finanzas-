@@ -1,24 +1,28 @@
-import { MenuAgregar } from '../componentes/MenuAgregar'
 import { useApp } from '../estado/contexto'
+import { HojaAgregar } from './HojaAgregar'
 import { HojaDetalle, HojaEsperado } from './HojaDetalle'
 import { HojaEscanear } from './HojaEscanear'
 import { HojaFactura } from './HojaFactura'
 import { HojaInstalar } from './HojaInstalar'
 import { HojaMovimiento } from './HojaMovimiento'
 import { HojaGuardarCopia, HojaLimite, HojaPin, HojaRegla, HojaRestaurar, HojaSaldo } from './HojasAjustes'
-import { HojaAhorro, HojaMeta } from './HojasMeta'
+import { HojaMeta } from './HojasMeta'
+import { HojaAbono, HojaDeuda, HojaFiesta, HojaPago } from './HojasPlan'
 
 /** Muestra el panel que esté abierto. Solo puede haber uno a la vez. */
 export function HojaActual() {
   const { hoja: h } = useApp()
   switch (h?.tipo) {
-    case 'menu': return <MenuAgregar />
-    case 'movimiento': return <HojaMovimiento clase={h.clase} editar={h.editar} />
+    case 'agregar': return <HojaAgregar inicial={h} />
+    case 'movimiento': return <HojaMovimiento clase={h.clase} editar={h.editar} inicial={h.inicial} />
     case 'detalle': return <HojaDetalle id={h.id} />
     case 'esperado': return <HojaEsperado id={h.id} />
     case 'regla': return <HojaRegla regla={h.regla} />
-    case 'meta': return <HojaMeta meta={h.meta} />
-    case 'ahorro': return <HojaAhorro meta={h.meta} sentido={h.sentido} />
+    case 'meta': return <HojaMeta meta={h.meta} inicial={h.inicial} />
+    case 'fiesta': return <HojaFiesta nombre={h.nombre} />
+    case 'pago': return <HojaPago pago={h.pago} />
+    case 'deuda': return <HojaDeuda lado={h.lado} deuda={h.deuda} />
+    case 'abono': return <HojaAbono deuda={h.deuda} />
     case 'limite': return <HojaLimite categoria={h.categoria} />
     case 'saldo': return <HojaSaldo />
     case 'escanear': return <HojaEscanear />

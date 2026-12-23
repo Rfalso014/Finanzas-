@@ -8,17 +8,21 @@ import { ErrorContable, saldo } from '../dominio/contabilidad'
 import { formatear } from '../dominio/dinero'
 import type { Factura } from '../dominio/factura'
 import { hoy as fechaHoy, mesDe, type Fecha, type Mes } from '../dominio/fechas'
-import { PRINCIPAL, type Esperado, type Meta, type Movimiento, type Presupuesto, type Regla } from '../dominio/tipos'
+import { puedesGastar } from '../dominio/plan'
+import { PRINCIPAL, type Deuda, type Esperado, type Meta, type Movimiento, type PagoFijo, type Presupuesto, type Regla } from '../dominio/tipos'
 
 /** Qué panel está abierto y con qué datos. */
 export type HojaAbierta =
-  | { tipo: 'menu' }
-  | { tipo: 'movimiento'; clase: 'gasto' | 'ingreso'; editar?: Movimiento }
+  | { tipo: 'agregar'; clase?: 'gasto' | 'ingreso' | 'ahorro'; monto?: string; categoria?: string; metaId?: string; sacar?: boolean }
+  | { tipo: 'movimiento'; clase: 'gasto' | 'ingreso'; editar?: Movimiento; inicial?: { monto: string; categoria: string; metodo?: string } }
   | { tipo: 'detalle'; id: string }
   | { tipo: 'esperado'; id: string }
   | { tipo: 'regla'; regla: Regla }
-  | { tipo: 'meta'; meta?: Meta }
-  | { tipo: 'ahorro'; meta: Meta; sentido: 'aportar' | 'retirar' }
+  | { tipo: 'meta'; meta?: Meta; inicial?: { nombre: string; objetivo: string } }
+  | { tipo: 'fiesta'; nombre: string }
+  | { tipo: 'pago'; pago?: PagoFijo }
+  | { tipo: 'deuda'; lado: Deuda['lado']; deuda?: Deuda }
+  | { tipo: 'abono'; deuda: Deuda }
   | { tipo: 'limite'; categoria?: string }
   | { tipo: 'saldo' }
   | { tipo: 'escanear' }
@@ -38,10 +42,17 @@ interface Contexto {
   esperados: Esperado[]
   presupuestos: Presupuesto[]
   facturas: Factura[]
+  pagos: PagoFijo[]
+  deudas: Deuda[]
   ajustes: Ajustes
   hoy: Fecha
   mes: Mes
+  /** Mes que se está mirando en Resumen, Gastos, Lista y Límites. */
+  mesVisto: Mes
+  verMes: (m: Mes) => void
   disponible: number
+  /** Disponible menos los pagos fijos que faltan este mes. */
+  libre: number
   /** Escribe un monto. Respeta la opción de ocultar montos. */
   $: (centavos: number) => string
   /** Igual, pero siempre visible: para formularios. */
@@ -64,20 +75,23 @@ export function useApp(): Contexto {
 
 export function Datos({ children }: { children: ReactNode }) {
   const [hoy, setHoy] = useState(fechaHoy)
+  const [mesVisto, verMes] = useState(() => mesDe(fechaHoy()))
   const [hoja, setHoja] = useState<HojaAbierta | null>(null)
   const [mensaje, setMensaje] = useState<Mensaje | null>(null)
 
   // useLiveQuery repite la lectura cada vez que cambian esas tablas: la pantalla siempre está al día.
   const datos = useLiveQuery(async () => {
-    const [movimientos, metas, reglas, esperados, presupuestos, facturas, ajustes] = await Promise.all([
+    const [movimientos, metas, reglas, esperados, presupuestos, facturas, pagos, deudas, ajustes] = await Promise.all([
       bd.movimientos.toArray(), bd.metas.toArray(), bd.reglas.toArray(), bd.esperados.toArray(),
-      bd.presupuestos.toArray(), bd.facturas.toArray(), leerAjustes(),
+      bd.presupuestos.toArray(), bd.facturas.toArray(), bd.pagos.toArray(), bd.deudas.toArray(), leerAjustes(),
     ])
     return {
       movimientos: movimientos.filter((m) => !m.eliminado).sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creado.localeCompare(a.creado)),
       metas: metas.filter((m) => !m.eliminado).sort((a, b) => a.creado.localeCompare(b.creado)),
       reglas: reglas.filter((r) => r.activa),
       esperados: esperados.sort((a, b) => a.fecha.localeCompare(b.fecha)),
+      pagos: pagos.filter((p) => !p.eliminado),
+      deudas: deudas.filter((d) => !d.eliminado).sort((a, b) => b.creado.localeCompare(a.creado)),
       presupuestos, facturas, ajustes,
     }
   }, [])
@@ -108,7 +122,7 @@ export function Datos({ children }: { children: ReactNode }) {
     const $real = (n: number) => formatear(n, datos.ajustes.simbolo)
     const $ = datos.ajustes.ocultarMontos ? () => `${datos.ajustes.simbolo}•••••` : $real
     return {
-      ...datos, hoy, mes: mesDe(hoy), disponible: saldo(datos.movimientos, PRINCIPAL), $, $real,
+      ...datos, hoy, mes: mesDe(hoy), mesVisto, verMes, libre: puedesGastar(datos.movimientos, datos.pagos, mesDe(hoy)), disponible: saldo(datos.movimientos, PRINCIPAL), $, $real,
       hoja, mensaje, cerrar, avisar: setMensaje,
       abrir: (h) => { setMensaje(null); setHoja(h) },
       ejecutar: async (tarea, texto, deshacer) => {
@@ -126,7 +140,7 @@ export function Datos({ children }: { children: ReactNode }) {
         }
       },
     }
-  }, [datos, hoy, hoja, mensaje, cerrar])
+  }, [datos, hoy, mesVisto, hoja, mensaje, cerrar])
 
   if (!valor) return null // dura milésimas de segundo: la base está en el propio teléfono
   return <ContextoApp value={valor}>{children}</ContextoApp>

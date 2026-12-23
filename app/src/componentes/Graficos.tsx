@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { porcentaje } from '../dominio/dinero'
 import type { Parte } from '../dominio/estadisticas'
 import { useApp } from '../estado/contexto'
@@ -5,11 +6,11 @@ import { useApp } from '../estado/contexto'
 export interface ParteColor extends Parte { color: string; detalle?: string }
 
 /** Barra horizontal repartida. Los números van aparte, en la leyenda. */
-export function BarraPartida({ partes }: { partes: ParteColor[] }) {
+export function BarraPartida({ partes, alto = 14 }: { partes: ParteColor[]; alto?: number }) {
   const visibles = partes.filter((p) => p.monto > 0)
   return (
-    <div aria-hidden="true" style={{ display: 'flex', gap: 2, height: 12, background: visibles.length ? undefined : 'var(--linea)', borderRadius: 4 }}>
-      {visibles.map((p) => <div key={p.nombre} style={{ flex: `${p.monto} 1 0`, borderRadius: 4, background: p.color }} />)}
+    <div aria-hidden="true" style={{ display: 'flex', gap: 4, height: alto, background: visibles.length ? undefined : 'var(--pista)', borderRadius: 11 }} className="crecer">
+      {visibles.map((p) => <div key={p.nombre} style={{ flex: `${p.monto} 1 0`, minWidth: 6, borderRadius: Math.min(11, alto / 2), background: p.color }} />)}
     </div>
   )
 }
@@ -31,23 +32,26 @@ export function Leyenda({ partes }: { partes: ParteColor[] }) {
   )
 }
 
-export function Dona({ partes, titulo }: { partes: ParteColor[]; titulo: string }) {
-  const { $ } = useApp()
-  const total = partes.reduce((s, p) => s + p.monto, 0)
-  const vuelta = 2 * Math.PI * 74
+/** Anillo de categorías: al tocar un tramo se elige. En el centro, lo elegido. */
+export function Anillo({ partes, elegida, alElegir, children }: { partes: ParteColor[]; elegida: string; alElegir: (nombre: string) => void; children: ReactNode }) {
+  const total = partes.reduce((s, p) => s + p.monto, 0) || 1
+  const vuelta = 2 * Math.PI * 82
+  // Las puntas son redondas y sobresalen: el hueco evita que se pisen. Con una sola parte no hace falta.
+  const hueco = partes.length > 1 ? 24 : 0
   let recorrido = 0
   return (
-    <svg width="180" height="180" viewBox="0 0 180 180" aria-hidden="true" style={{ display: 'block', margin: '14px auto' }}>
-      {partes.map((p) => {
-        const largo = (p.monto / total) * vuelta
-        const inicio = recorrido
-        recorrido += largo
-        // Un hueco de 2 px separa las partes; con una sola parte no hace falta.
-        return <circle key={p.nombre} cx="90" cy="90" r="74" fill="none" stroke={p.color} strokeWidth="22" strokeDasharray={`${partes.length > 1 ? Math.max(1, largo - 2) : largo} ${vuelta}`} strokeDashoffset={-inicio} transform="rotate(-90 90 90)" />
-      })}
-      <text x="90" y="88" textAnchor="middle" fill="currentColor" fontSize={$(total).length > 11 ? 16 : 22} fontWeight="640">{$(total)}</text>
-      <text x="90" y="108" textAnchor="middle" fill="currentColor" fontSize="13">{titulo}</text>
-    </svg>
+    <div style={{ position: 'relative', width: 'min(100%, 258px)', margin: '0 auto', aspectRatio: '1' }}>
+      <svg viewBox="0 0 200 200" fill="none" aria-hidden="true" style={{ width: '100%', display: 'block' }}>
+        <circle cx="100" cy="100" r="82" stroke="var(--pista)" strokeWidth="6" />
+        {partes.map((p) => {
+          const largo = (p.monto / total) * vuelta
+          const giro = ((recorrido + Math.min(hueco, largo) / 2) / vuelta) * 360 - 90
+          recorrido += largo
+          return <circle key={p.nombre} cx="100" cy="100" r="82" stroke={p.color} strokeLinecap="round" strokeWidth={p.nombre === elegida ? 22 : 17} strokeDasharray={`${Math.max(0.1, largo - hueco)} ${vuelta}`} transform={`rotate(${giro} 100 100)`} style={{ cursor: 'pointer', transition: 'stroke-width 200ms' }} onClick={() => alElegir(p.nombre)} />
+        })}
+      </svg>
+      <div style={{ position: 'absolute', inset: '19%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', pointerEvents: 'none' }}>{children}</div>
+    </div>
   )
 }
 
@@ -64,9 +68,9 @@ export function Barras({ barras, activa, alElegir, alto = 128 }: { barras: Barra
         return (
           <button key={b.clave} type="button" aria-pressed={marcada} aria-label={`${b.completo}: ${$(b.monto)}`} onClick={() => alElegir(b.clave)} style={{ padding: 0, border: 0, background: 'none' }}>
             <span style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', height: alto + 8, borderBottom: '1px solid var(--linea)' }}>
-              <span style={{ width: 24, height: b.monto ? Math.max(4, Math.round((b.monto / mayor) * alto)) : 0, borderRadius: '4px 4px 0 0', background: marcada ? 'var(--grafico-1)' : 'var(--barra-apagada)' }} />
+              <span style={{ width: 28, height: b.monto ? Math.max(4, Math.round((b.monto / mayor) * alto)) : 0, maxWidth: '70%', borderRadius: '8px 8px 0 0', background: marcada ? 'var(--acento)' : 'var(--otro-mes)' }} />
             </span>
-            <span style={{ display: 'grid', placeItems: 'center', minHeight: 36, fontSize: '0.875rem', fontWeight: marcada ? 640 : 420 }}>{b.texto}</span>
+            <span style={{ display: 'grid', placeItems: 'center', minHeight: 36, fontSize: '0.875rem', fontWeight: marcada ? 700 : 500 }}>{b.texto}</span>
           </button>
         )
       })}

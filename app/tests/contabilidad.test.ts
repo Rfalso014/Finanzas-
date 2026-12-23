@@ -68,7 +68,7 @@ describe('balance', () => {
     await moverAhorro(meta, 10000, 'retirar')
     const movs = await bd.movimientos.toArray()
     expect(saldo(movs, meta)).toBe(30000)
-    expect(resumir(movs, H.slice(0, 8) + '01', H)).toEqual({ saldoInicial: 0, ingresos: 100000, gastos: 0, ahorro: 30000, saldoFinal: 70000 })
+    expect(resumir(movs, H.slice(0, 8) + '01', H)).toEqual({ saldoInicial: 0, ingresos: 100000, gastos: 0, ahorro: 30000, deudas: 0, saldoFinal: 70000 })
   })
   it('no deja mover más dinero del que hay', async () => {
     await ingreso(5000)

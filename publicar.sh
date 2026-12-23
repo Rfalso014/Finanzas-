@@ -30,6 +30,6 @@ cd ..
 
 # El APK y version.json van en el mismo cambio: nunca se anuncia una versión que no está.
 git add -A
-git commit -m "Versión $NOMBRE"
+git commit -m "Versión $NOMBRE" ${COAUTOR:+-m "$COAUTOR"}
 git push origin main
 echo "Publicada la versión $NOMBRE."

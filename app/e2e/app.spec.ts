@@ -8,7 +8,7 @@ import { aCodigos } from '../src/dominio/qr'
 const FOTOS = process.env.FOTOS // carpeta opcional para guardar capturas
 const foto = async (p: Page, nombre: string) => { if (FOTOS) { await p.waitForTimeout(300); await p.screenshot({ path: `${FOTOS}/${nombre}.png` }) } }
 const boton = (p: Page, nombre: string | RegExp) => p.getByRole('button', { name: nombre, exact: typeof nombre === 'string' })
-const disponible = (p: Page) => p.locator('p[class*=monto]')
+const disponible = (p: Page) => p.locator('[data-cifra]')
 
 /** Cualquier error de JavaScript hace fallar la prueba. */
 function vigilar(p: Page) {
@@ -23,19 +23,38 @@ async function saldo(p: Page, monto: string) {
   await p.getByRole('dialog').getByPlaceholder('0').fill(monto)
   await boton(p, 'Guardar saldo').click()
 }
-async function agregar(p: Page, tipo: RegExp) {
+/** Escribe en el teclado propio de la app. */
+async function teclear(p: Page, monto: string) {
+  for (const t of monto) await p.getByRole('group', { name: 'Teclado' }).getByRole('button', { name: t === '.' ? 'Punto' : t, exact: true }).click()
+}
+const elegir = (p: Page, nombre: string) => p.getByRole('dialog').getByRole('button', { name: nombre, exact: true }).click()
+async function abrirEscaner(p: Page) {
   await boton(p, 'Agregar').click()
-  await p.getByRole('dialog').getByRole('button', { name: tipo }).click()
+  await boton(p, 'Escanear factura').click()
 }
 async function gasto(p: Page, monto: string, nombre: string, categoria = 'Alimentación') {
-  await agregar(p, /^Gasto/)
+  await boton(p, 'Agregar').click()
   const d = p.getByRole('dialog')
-  await d.getByPlaceholder('0').fill(monto)
+  await teclear(p, monto)
+  await elegir(p, categoria)
+  await boton(p, 'Más detalles').click()
   await d.getByLabel('Descripción').fill(nombre)
-  await d.getByRole('button', { name: categoria, exact: true }).click()
   await boton(p, 'Guardar gasto').click()
   await expect(d).toBeHidden()
 }
+/** Ni desplazamiento lateral ni botones que se salgan o sean difíciles de tocar. */
+async function revisarAncho(p: Page, donde: string) {
+  const mal = await p.evaluate(() => {
+    const fuera = document.documentElement.scrollWidth - innerWidth
+    const botones = [...document.querySelectorAll('button, a')].filter((b) => !b.closest('.deslizable')).flatMap((b) => {
+      const c = b.getBoundingClientRect()
+      return c.width && (c.left < -1 || c.right > innerWidth + 1 || c.height < 43 || c.width < 34) ? [`${b.textContent || b.getAttribute('aria-label')} ${Math.round(c.width)}x${Math.round(c.height)}`] : []
+    })
+    return { fuera, botones }
+  })
+  expect(mal, donde).toEqual({ fuera: 0, botones: [] })
+}
+const RUTAS = ['/', '/gastos', '/lista', '/limites', '/ahorros', '/comparar', '/pagos', '/deudas', '/alcanza', '/ingresos', '/ajustes', '/historial']
 
 test('registrar, editar, deshacer, límites, metas e ingresos cuadran', async ({ page: p }) => {
   const errores = vigilar(p)
@@ -43,16 +62,15 @@ test('registrar, editar, deshacer, límites, metas e ingresos cuadran', async ({
   await expect(disponible(p)).toHaveText('RD$20,000')
 
   // Límite y aviso
-  await p.goto('/ajustes')
+  await p.getByRole('link', { name: 'Límites' }).click()
   await boton(p, 'Agregar límite').click()
   await p.getByLabel('Se aplica a').selectOption('Alimentación')
   await p.getByRole('dialog').getByPlaceholder('0').fill('5000')
   await boton(p, 'Guardar límite').click()
-  await p.getByRole('link', { name: 'Inicio' }).click()
-  await gasto(p, '4350.50', 'Supermercado')
+  await p.getByRole('link', { name: 'Resumen' }).first().click()
+  await gasto(p, '4350.5', 'Supermercado')
   await expect(p.locator('.mensaje')).toContainText('Alimentación llegó al 85% del límite.')
   await expect(disponible(p)).toHaveText('RD$15,649.50')
-  await foto(p, 'inicio-aviso')
 
   // Deshacer y volver a registrar
   await boton(p, 'Deshacer').click()
@@ -75,53 +93,256 @@ test('registrar, editar, deshacer, límites, metas e ingresos cuadran', async ({
   await boton(p, 'Deshacer').click()
   await expect(disponible(p)).toHaveText('RD$18,500')
 
-  // Meta: aportar no es gastar
-  await agregar(p, /^Meta de ahorro/)
+  // Meta: ahorrar no es gastar
+  await p.getByRole('link', { name: 'Ahorros' }).click()
+  await boton(p, 'Nueva meta').click()
   await p.getByLabel('Nombre de la meta').fill('Teléfono nuevo')
   await p.getByRole('dialog').getByPlaceholder('0').fill('10000')
   await boton(p, 'Crear meta').click()
-  await p.getByRole('link', { name: 'Ahorros' }).click()
-  await boton(p, 'Agregar a Teléfono nuevo').click()
-  await boton(p, '+RD$2,000').click()
-  await boton(p, '+RD$500').click()
-  await boton(p, 'Agregar a la meta').click()
+  await boton(p, 'Guardar en Teléfono nuevo').click()
+  await teclear(p, '2437')
+  await boton(p, 'Guardar RD$2,437').click()
+  await boton(p, 'Guardar en Teléfono nuevo').click()
+  await teclear(p, '63')
+  await foto(p, 'agregar-ahorro')
+  await boton(p, 'Guardar RD$63').click()
   await expect(p.getByText('25%')).toBeVisible()
   await foto(p, 'ahorros')
 
   // Ingreso futuro: no suma hasta confirmarlo
-  await agregar(p, /^Ingreso/)
+  await p.goto('/ingresos')
+  await boton(p, 'Agregar ingreso').click()
   await p.getByRole('dialog').getByPlaceholder('0').fill('32000')
   await p.getByLabel('Frecuencia').selectOption('Quincenal')
   await p.getByLabel('Primer pago').fill(sumarDias(hoy(), 1))
   await boton(p, 'Guardar ingreso').click()
-  await p.getByRole('link', { name: 'Inicio' }).click()
+  await p.getByRole('link', { name: 'Resumen' }).first().click()
   await expect(disponible(p)).toHaveText('RD$16,000')
-  await p.goto('/movimientos/ingresos')
+  await p.goto('/ingresos')
   await foto(p, 'ingresos')
   await boton(p, 'Ya lo recibí').first().click()
-  await p.getByRole('link', { name: 'Inicio' }).click()
+  await p.getByRole('link', { name: 'Resumen' }).first().click()
   await expect(disponible(p)).toHaveText('RD$48,000')
-  await foto(p, 'inicio')
-  await p.goto('/movimientos/gastos'); await foto(p, 'gastos')
-  await p.goto('/estadisticas'); await foto(p, 'estadisticas')
-  await expect(p.getByText('Disponible').locator('..')).toContainText('RD$48,000')
+  await expect(p.getByRole('heading', { name: 'A dónde van tus RD$52,000' })).toBeVisible()
+  await p.getByRole('link', { name: 'Gastos' }).click()
+  await expect(p.getByText('Dinero disponible').locator('..')).toContainText('RD$48,000')
   await p.goto('/historial'); await foto(p, 'historial')
   await expect(p.getByText('Monto: de RD$1,000 a RD$1,500')).toBeVisible()
-
-  // Tema oscuro
-  await p.goto('/ajustes'); await boton(p, 'Oscuro').click(); await foto(p, 'oscuro-ajustes')
-  await p.goto('/'); await foto(p, 'oscuro-inicio')
-  await p.goto('/estadisticas'); await p.getByText('En qué gastaste').scrollIntoViewIfNeeded(); await p.mouse.wheel(0, 500); await foto(p, 'oscuro-estadisticas')
+  await p.goto('/ajustes'); await foto(p, 'ajustes')
 
   // Nada se sale de la pantalla, ni con el teléfono más angosto
   await p.setViewportSize({ width: 320, height: 640 })
-  for (const ruta of ['/', '/movimientos/gastos', '/movimientos/ingresos', '/ahorros', '/estadisticas', '/ajustes', '/historial']) {
-    await p.goto(ruta)
-    await p.locator('main').waitFor()
-    expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), ruta).toBeLessThanOrEqual(0)
-  }
+  for (const ruta of RUTAS) { await p.goto(ruta); await p.locator('main').waitFor(); await revisarAncho(p, ruta) }
   expect(errores).toEqual([])
 })
+
+test('pagos fijos, deudas y ¿me alcanza? cambian lo que puedes gastar', async ({ page: p }) => {
+  const errores = vigilar(p)
+  await p.clock.setFixedTime(new Date('2026-12-22T10:00:00'))
+  await saldo(p, '10000')
+
+  // Un pago fijo se reserva antes de pagarlo
+  await boton(p, /^Pagos fijos/).click()
+  const crear = async (nombre: string, monto: string, dia: string) => {
+    await boton(p, 'Agregar pago fijo').click()
+    await p.getByRole('dialog').getByPlaceholder('0').fill(monto)
+    await p.getByLabel('Nombre del pago').fill(nombre)
+    await p.getByLabel('Día del mes').fill(dia)
+    await elegir(p, 'Tarjeta')
+    if (dia === '1') await expect(p.getByText('Empieza a contar en enero')).toBeVisible()
+    await boton(p, 'Crear pago fijo').click()
+    await expect(p.getByRole('dialog')).toBeHidden()
+  }
+  await crear('Internet', '1800', '26')
+  await crear('Alquiler', '5000', '1')
+  await expect(disponible(p)).toHaveText('RD$1,800')
+  await expect(p.getByText('Vence en 4 días', { exact: true })).toBeVisible()
+  await expect(p.getByText('Empieza en enero, día 1')).toBeVisible()
+  await boton(p, /^Día 26, Internet/).click()
+  await expect(p.getByRole('heading', { name: 'Día 26' })).toBeVisible()
+  await expect(boton(p, 'Editar Alquiler')).toHaveCount(0)
+  await boton(p, 'Ver todos').click()
+  await boton(p, 'Volver al resumen').click()
+  await expect(disponible(p)).toHaveText('RD$8,200')
+  await expect(p.getByText('RD$820 al día')).toBeVisible()
+  await p.goto('/pagos')
+  await boton(p, 'Marcar Internet como pagado').click()
+  await expect(disponible(p)).toHaveText('RD$0')
+  await boton(p, 'Deshacer').click()
+  await expect(disponible(p)).toHaveText('RD$1,800')
+  await boton(p, 'Marcar Internet como pagado').click()
+  await expect(p.locator('.mensaje')).toContainText('Internet pagado')
+  await p.goto('/')
+  await expect(disponible(p)).toHaveText('RD$8,200') // no se resta dos veces
+  await expect(boton(p, /^Internet/)).toContainText('Hoy, tarjeta')
+
+  // Deudas: el abono es libre y no cuenta como ingreso
+  await boton(p, /^Deudas/).click()
+  await boton(p, 'Alguien me debe').click()
+  await p.getByRole('dialog').getByPlaceholder('0').fill('1500')
+  await p.getByLabel('Nombre de la persona').fill('Carlos')
+  await p.getByRole('switch', { name: /Le presté/ }).click()
+  await boton(p, 'Crear deuda').click()
+  await boton(p, 'Abonar, Carlos').click()
+  await p.getByRole('dialog').getByPlaceholder('0').fill('1600')
+  await expect(boton(p, 'Guardar abono')).toBeDisabled()
+  await p.getByRole('dialog').getByPlaceholder('0').fill('375')
+  await boton(p, 'Guardar abono').click()
+  await expect(p.getByText('Pagado RD$375 de RD$1,500')).toBeVisible()
+  await boton(p, 'Me pagó todo, Carlos').click()
+  await expect(p.getByText('Deuda saldada')).toBeVisible()
+  await boton(p, 'Deshacer').click()
+  await expect(p.getByText('Deuda saldada')).toHaveCount(0)
+  await expect(p.locator('.mensaje')).toContainText('Cambio deshecho')
+  await p.goto('/')
+  await expect(disponible(p)).toHaveText('RD$7,075')
+  await p.goto('/ingresos')
+  await expect(disponible(p)).toHaveText('RD$0')
+
+  // ¿Me alcanza?
+  await p.goto('/alcanza')
+  await teclear(p, '8000')
+  await expect(p.getByText('No te alcanza este mes')).toBeVisible()
+  await expect(p.getByText('Te faltarían RD$925.')).toBeVisible()
+  await expect(boton(p, 'Comprarlo')).toHaveCount(0)
+  for (let i = 0; i < 4; i++) await boton(p, 'Borrar').click()
+  await teclear(p, '250')
+  await expect(p.getByText('Sí, te alcanza')).toBeVisible()
+  await boton(p, 'Ahorrar para esto').click()
+  await expect(p.getByLabel('Nombre de la meta')).toHaveValue('Compra de alimentación')
+  await boton(p, 'Cerrar').click()
+  await boton(p, 'Comprarlo').click()
+  await expect(p.locator('[data-monto]')).toHaveText('RD$250')
+  await elegir(p, 'Transferencia')
+  await boton(p, 'Guardar gasto').click()
+  await expect(p.locator('.mensaje')).toContainText('Gasto de RD$250 guardado')
+  await p.goto('/')
+  await expect(disponible(p)).toHaveText('RD$6,825')
+  await boton(p, 'Agregar').click()
+  await expect(p.getByRole('dialog').getByRole('button', { name: 'Transferencia' })).toHaveAttribute('aria-pressed', 'true') // recuerda el último método
+  expect(errores).toEqual([])
+})
+
+test('ahorrar respeta lo disponible y celebra la meta cumplida', async ({ page: p }) => {
+  const errores = vigilar(p)
+  await saldo(p, '900')
+  await boton(p, 'Agregar').click()
+  await elegir(p, 'Ahorro')
+  await boton(p, 'Nueva meta').click()
+  await p.getByLabel('Nombre de la meta').fill('Zapatos')
+  await p.getByRole('dialog').getByPlaceholder('0').fill('1000')
+  await boton(p, 'Crear meta').click()
+  await boton(p, 'Agregar').click()
+  await elegir(p, 'Ahorro')
+  await teclear(p, '950')
+  await expect(p.getByText('Solo tienes RD$900 disponibles')).toBeVisible()
+  await expect(boton(p, 'Guardar RD$950')).toBeDisabled()
+  await boton(p, 'Borrar').click()
+  await boton(p, 'Guardar RD$95').click()
+  await boton(p, 'Agregar').click()
+  await elegir(p, 'Ingreso')
+  await teclear(p, '500')
+  await boton(p, 'Guardar ingreso').click()
+  await boton(p, 'Agregar').click()
+  await elegir(p, 'Ahorro')
+  await p.keyboard.type('999') // un teclado físico también sirve
+  await expect(p.getByText('Solo faltan RD$905: guardarás eso')).toBeVisible()
+  await boton(p, 'Guardar RD$905').click()
+  await expect(p.getByRole('dialog', { name: '¡Meta cumplida!' })).toBeVisible()
+  await foto(p, 'fiesta')
+  await boton(p, 'Seguir').click()
+  await p.goto('/ahorros')
+  await expect(p.getByText('Meta cumplida')).toBeVisible()
+  await expect(boton(p, 'Guardar en Zapatos')).toHaveCount(0)
+  await boton(p, 'Sacar de Zapatos').click()
+  await teclear(p, '100')
+  await boton(p, 'Sacar RD$100').click()
+  await expect(p.locator('.mensaje')).toContainText('Sacaste RD$100')
+  await p.goto('/')
+  await expect(disponible(p)).toHaveText('RD$500')
+  expect(errores).toEqual([])
+})
+
+/** Llena la base como la dejaría alguien que usa la app desde hace tres meses. */
+async function conDatos(p: Page) {
+  await p.clock.setFixedTime(new Date('2026-12-22T10:00:00'))
+  await p.goto('/')
+  await boton(p, 'Escribir mi saldo').waitFor()
+  await p.evaluate(async () => {
+    const P = 'principal', c = '2026-12-01T00:00:00Z'
+    let n = 0
+    const g = (fecha: string, descripcion: string, categoria: string, monto: number, metodo = 'Tarjeta', mas = {}) => ({ id: `m${n++}`, tipo: 'gasto', fecha, descripcion, categoria, monto: monto * 100, metodo, origen: P, creado: c, ...mas })
+    const i = (fecha: string, monto: number, descripcion = 'Quincena') => ({ id: `m${n++}`, tipo: 'ingreso', fecha, descripcion, categoria: 'Salario', frecuencia: 'Quincenal', monto: monto * 100, destino: P, creado: c })
+    const a = (fecha: string, meta: string, monto: number) => ({ id: `m${n++}`, tipo: 'transferencia', fecha, descripcion: 'Aporte', monto: monto * 100, origen: P, destino: meta, creado: c })
+    const datos: Record<string, object[]> = {
+      movimientos: [
+        i('2026-10-01', 20000), i('2026-10-15', 20000), g('2026-10-01', 'Alquiler', 'Vivienda', 12000, 'Transferencia'), g('2026-10-10', 'Supermercado', 'Alimentación', 6800), g('2026-10-20', 'Luz', 'Servicios', 2200), a('2026-10-16', 'v', 12000),
+        i('2026-11-01', 20000), i('2026-11-15', 20000), g('2026-11-01', 'Alquiler', 'Vivienda', 12000, 'Transferencia'), g('2026-11-09', 'Supermercado', 'Alimentación', 7900), g('2026-11-16', 'Gasolina', 'Transporte', 3100), g('2026-11-21', 'Concierto', 'Entretenimiento', 1900), g('2026-11-28', 'Luz', 'Servicios', 2050), a('2026-11-16', 't', 9500),
+        i('2026-12-01', 20000), i('2026-12-15', 20000), i('2026-12-10', 5000, 'Trabajo web'), g('2026-12-01', 'Alquiler', 'Vivienda', 12000, 'Transferencia', { pagoId: 'p0:2026-12' }), g('2026-12-06', 'Supermercado', 'Alimentación', 1500), g('2026-12-16', 'Taxi', 'Transporte', 1000, 'Efectivo'), g('2026-12-17', 'Cena', 'Alimentación', 1500), g('2026-12-18', 'Farmacia', 'Salud', 1100, 'Efectivo'),
+        g('2026-12-19', 'Electricidad', 'Servicios', 2150, 'Transferencia'), g('2026-12-20', 'Cine', 'Entretenimiento', 1200), g('2026-12-21', 'Gasolina', 'Transporte', 1800), g('2026-12-22', 'Supermercado', 'Alimentación', 3350), a('2026-12-16', 'v', 6000),
+        { id: 'ab', tipo: 'deuda', fecha: '2026-12-20', descripcion: 'Abono de Carlos', monto: 50000, destino: P, deudaId: 'd1', creado: c },
+      ],
+      metas: [{ id: 't', nombre: 'Teléfono nuevo', objetivo: 1000000, creado: '1' }, { id: 'v', nombre: 'Vacaciones', objetivo: 3000000, creado: '2' }],
+      presupuestos: [['Vivienda', 12500], ['Alimentación', 8000], ['Transporte', 4000], ['Servicios', 4500], ['Entretenimiento', 1000]].map(([categoria, l]) => ({ categoria, limite: Number(l) * 100 })),
+      pagos: [['p0', 'Alquiler', 1, 12000, 'Vivienda'], ['p1', 'Netflix', 24, 450, 'Entretenimiento'], ['p2', 'Internet', 26, 1800, 'Servicios'], ['p3', 'Seguro del carro', 30, 1000, 'Transporte']].map(([id, nombre, dia, m, categoria]) => ({ id, nombre, dia, monto: Number(m) * 100, categoria, metodo: 'Tarjeta', desde: '2026-12', creado: c })),
+      deudas: [{ id: 'd1', nombre: 'Carlos', nota: 'Almuerzo del grupo', lado: 'cobrar', total: 150000, creado: '2' }, { id: 'd2', nombre: 'Ana', nota: 'Entrada del cine', lado: 'cobrar', total: 80000, creado: '1' }, { id: 'd3', nombre: 'Luis', lado: 'pagar', total: 600000, creado: '1' }],
+      ajustes: [{ clave: 'ultimaCopia', valor: '2026-12-20T00:00:00Z' }],
+    }
+    const bd = await new Promise<IDBDatabase>((ok, mal) => { const r = indexedDB.open('finanzas'); r.onsuccess = () => ok(r.result); r.onerror = mal })
+    const tx = bd.transaction(Object.keys(datos), 'readwrite')
+    for (const [tabla, filas] of Object.entries(datos)) for (const f of filas) tx.objectStore(tabla).put(f)
+    await new Promise((ok) => { tx.oncomplete = ok })
+    bd.close()
+  })
+  await p.goto('/')
+}
+
+for (const tema of ['claro', 'oscuro']) {
+  test(`todas las pantallas con datos, tema ${tema}`, async ({ page: p }) => {
+    const errores = vigilar(p)
+    await p.addInitScript((t) => { localStorage.setItem('tema', t); localStorage.setItem('instalar-despues', 'si') }, tema)
+    await conDatos(p)
+    await expect(disponible(p)).not.toHaveText('RD$0')
+    // Las partes de la barra suman exactamente lo que dice el título.
+    const partes = await p.locator('section').filter({ hasText: 'A dónde van tus' }).innerText()
+    const [total, ...resto] = [...partes.matchAll(/RD\$([\d,]+)/g)].map((x) => Number(x[1]!.replaceAll(',', '')))
+    expect(resto).toHaveLength(4)
+    expect(resto.reduce((a, b) => a + b, 0)).toBe(total)
+    for (const ruta of RUTAS) {
+      await p.goto(ruta)
+      await p.locator('main').waitFor()
+      await foto(p, `${tema}-${ruta.slice(1) || 'inicio'}`)
+      if (FOTOS && ['/', '/gastos', '/comparar', '/pagos', '/limites'].includes(ruta)) { await p.mouse.wheel(0, 640); await foto(p, `${tema}-${ruta.slice(1) || 'inicio'}-2`) }
+      await revisarAncho(p, ruta)
+    }
+    await p.goto('/'); await boton(p, 'Agregar').click(); await foto(p, `${tema}-agregar`)
+    await boton(p, 'Más detalles').click(); await foto(p, `${tema}-detalles`)
+    await p.goto('/pagos'); await boton(p, 'Editar Internet').click(); await foto(p, `${tema}-pago`)
+    await p.goto('/deudas'); await boton(p, 'Alguien me debe').click(); await foto(p, `${tema}-deuda`)
+    await p.goto('/alcanza'); await teclear(p, '2500'); await foto(p, `${tema}-alcanza-si`)
+
+    // Comparar: mismo día contra mes completo
+    await p.goto('/comparar')
+    await expect(disponible(p)).toHaveText('RD$700') // 25,600 contra 24,900 hasta el día 22
+    await boton(p, 'Mes completo').click()
+    await expect(disponible(p)).toHaveText('RD$1,350')
+    await boton(p, 'Octubre').click()
+    await expect(p.getByText('más que en octubre')).toBeVisible()
+
+    // Otro mes, y "Resumen" siempre vuelve al actual
+    await p.goto('/')
+    await boton(p, 'Mes anterior').click()
+    await expect(p.getByText('Quedó sin gastar')).toBeVisible()
+    await p.getByRole('link', { name: 'Lista' }).click()
+    await expect(p.getByText('Concierto')).toBeVisible()
+    await p.getByRole('link', { name: 'Resumen' }).last().click()
+    await expect(p.getByText('Puedes gastar').first()).toBeVisible()
+    await p.getByRole('link', { name: 'Lista' }).click()
+    await boton(p, 'Transporte').click()
+    await expect(disponible(p)).toHaveText('RD$2,800')
+    expect(errores).toEqual([])
+  })
+}
 
 test('la copia cifrada se guarda y se restaura', async ({ page: p }) => {
   const errores = vigilar(p)
@@ -209,14 +430,14 @@ async function registrar(p: Page) {
 test('importa una factura desde un archivo y rechaza la repetida', async ({ page: p }) => {
   const archivo = (f: object) => ({ name: 'factura.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(f)) })
   await saldo(p, '5000')
-  await agregar(p, /^Factura/)
+  await abrirEscaner(p)
   const entrada = p.getByLabel('O importa el archivo de la factura')
   await entrada.setInputFiles(archivo({ ...factura, totalCentavos: 1 }))
   await expect(p.getByRole('alert')).toContainText('no suman el total')
   await entrada.setInputFiles(archivo(factura))
   await registrar(p)
   await expect(disponible(p)).toHaveText('RD$' + (5000 - factura.totalCentavos / 100).toLocaleString('en-US'))
-  await agregar(p, /^Factura/)
+  await abrirEscaner(p)
   await entrada.setInputFiles(archivo(factura))
   await expect(p.getByRole('alert')).toContainText('ya está registrada')
 })
@@ -244,7 +465,7 @@ test('lee con la cámara una factura repartida en varios códigos', async ({ bas
   const p = await navegador.newPage({ baseURL, viewport: { width: 375, height: 812 } })
   const errores = vigilar(p)
   await saldo(p, '5000')
-  await agregar(p, /^Factura/)
+  await abrirEscaner(p)
   await foto(p, 'escanear')
   await registrar(p)
   expect(errores).toEqual([])

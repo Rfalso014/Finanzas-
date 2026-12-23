@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Chips, colorLimite, Interruptor, Progreso } from '../componentes/Controles'
+import { Pantalla } from '../componentes/Cabecera'
+import { Chips, Interruptor } from '../componentes/Controles'
 import { Icono } from '../componentes/Icono'
 import { guardarAjuste } from '../datos/ajustes'
 import { hayHuella, quitarBloqueo, registrarHuella } from '../datos/bloqueo'
 import { fechaLarga, hoy as fechaDe } from '../dominio/fechas'
-import { estadoPresupuestos } from '../dominio/presupuestos'
-import { CATEGORIAS_GASTO, GENERAL } from '../dominio/tipos'
 import { useApp } from '../estado/contexto'
 import { esNativa } from '../nativo/nativo'
 import { TarjetaVersion } from '../nativo/TarjetaVersion'
@@ -20,7 +19,7 @@ const TEMAS: { valor: PreferenciaTema; texto: string }[] = [
 ]
 
 export function Ajustes() {
-  const { ajustes, presupuestos, movimientos, mes, $, abrir, avisar } = useApp()
+  const { ajustes, movimientos, $, abrir, avisar } = useApp()
   const navegar = useNavigate()
   const instalar = useInstalar()
   const instalada = estaInstalada()
@@ -28,41 +27,22 @@ export function Ajustes() {
   const [huella, setHuella] = useState(false)
   useEffect(() => { hayHuella().then(setHuella).catch(() => setHuella(false)) }, [])
 
-  const estados = estadoPresupuestos(presupuestos, movimientos, mes)
   const { umbrales, bloqueo } = ajustes
   const inicial = movimientos.find((m) => m.tipo === 'apertura')
 
   return (
-    <main className="pantalla">
-      <header className="encabezado" style={{ marginLeft: -12 }}>
-        <button type="button" className="boton-icono" aria-label="Volver al inicio" onClick={() => navegar('/')}><Icono nombre="atras" /></button>
-        <h1>Configuración</h1>
-      </header>
-
+    <Pantalla titulo="Configuración" volver="/">
       <section className="tarjeta">
-        <h2>Límites de gasto</h2>
-        {estados.length === 0 && <p className="tenue" style={{ margin: '6px 0' }}>Elige cuánto quieres gastar como máximo al mes y te avisaremos.</p>}
-        {estados.map((e) => (
-          <button key={e.categoria} type="button" onClick={() => abrir({ tipo: 'limite', categoria: e.categoria })} style={{ display: 'block', width: '100%', padding: '12px 0 4px', border: 0, background: 'none', textAlign: 'left' }}>
-            <span className="entre">
-              <span className="crece"><b>{e.categoria === GENERAL ? 'Todos los gastos' : e.categoria}</b><span className="tenue">{Math.floor(e.usado)}%. {e.restante < 0 ? `Pasado por ${$(-e.restante)}` : `Quedan ${$(e.restante)}`}</span></span>
-              <b style={{ fontWeight: 600 }}>{$(e.limite)}</b><Icono nombre="seguir" tamano={20} />
-            </span>
-            <Progreso valor={e.usado} color={colorLimite(e.usado)} />
-          </button>
-        ))}
-        {presupuestos.length <= CATEGORIAS_GASTO.length && <button type="button" className="boton-suave" style={{ width: '100%', marginTop: 14 }} onClick={() => abrir({ tipo: 'limite' })}>Agregar límite</button>}
-      </section>
-
-      <section className="tarjeta">
-        <h2 style={{ marginBottom: 12 }}>Avísame al llegar a</h2>
+        <h2 style={{ marginBottom: 12 }}>Avísame al gastar este % de un límite</h2>
         <Chips nombre="Porcentajes de aviso" opciones={[50, 70, 85, 100]} activos={umbrales} texto={(n) => `${n}%`}
           alElegir={(n) => guardarAjuste('umbrales', umbrales.includes(n) ? umbrales.filter((u) => u !== n) : [...umbrales, n].sort((a, b) => a - b))} />
       </section>
 
       <section className="tarjeta">
         <h2>Preferencias</h2>
-        <Interruptor nombre="Avisos de límites" detalle="Aparecen al registrar un gasto y en el inicio" activo={ajustes.avisos} alCambiar={() => guardarAjuste('avisos', !ajustes.avisos)} />
+        <Interruptor nombre="Avisos de límites" detalle="Aparecen al registrar un gasto y en el resumen" activo={ajustes.avisos} alCambiar={() => guardarAjuste('avisos', !ajustes.avisos)} />
+        {esNativa && <Interruptor nombre="Recordar pagos fijos" detalle="Notificación el día antes y el mismo día, a las 9 a. m." activo={ajustes.avisosPagos} alCambiar={() => guardarAjuste('avisosPagos', !ajustes.avisosPagos)} />}
+        <Interruptor nombre="Ocultar montos" detalle="Muestra puntos en lugar de cifras" activo={ajustes.ocultarMontos} alCambiar={() => guardarAjuste('ocultarMontos', !ajustes.ocultarMontos)} />
         <Interruptor nombre="Sumar ingresos en su fecha" detalle="Si está apagado, los confirmas tú" activo={ajustes.ingresosAutomaticos} alCambiar={() => guardarAjuste('ingresosAutomaticos', !ajustes.ingresosAutomaticos)} />
       </section>
 
@@ -116,6 +96,6 @@ export function Ajustes() {
           <button type="button" className="boton-primario" onClick={instalar ?? (() => abrir({ tipo: 'instalar' }))}>Instalar</button>
         </section>
       )}
-    </main>
+    </Pantalla>
   )
 }

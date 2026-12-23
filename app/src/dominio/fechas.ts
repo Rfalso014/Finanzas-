@@ -58,4 +58,12 @@ export const nombreMes = (mes: Mes) => {
 export const mesCorto = (mes: Mes) => nombreMes(mes).slice(0, 3)
 export const fechaLarga = (f: Fecha) => local(f).toLocaleDateString('es-DO', { day: 'numeric', month: 'long', year: 'numeric' })
 export const fechaCorta = (f: Fecha) => `${diaDe(f)} ${mesCorto(mesDe(f))}`
+/** "Hoy", "Ayer" o "Domingo 20". De otro mes: "20 nov". */
+export function cuandoFue(f: Fecha, hoy: Fecha): string {
+  const d = diasEntre(f, hoy)
+  if (d === 0 || d === 1) return d ? 'Ayer' : 'Hoy'
+  if (mesDe(f) !== mesDe(hoy)) return fechaCorta(f)
+  const dia = local(f).toLocaleDateString('es-DO', { weekday: 'long' })
+  return `${dia.charAt(0).toUpperCase()}${dia.slice(1)} ${diaDe(f)}`
+}
 export const diaSemana = (f: Fecha) => local(f).toLocaleDateString('es-DO', { weekday: 'short' }).replace('.', '').slice(0, 3)

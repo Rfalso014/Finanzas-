@@ -1,59 +1,32 @@
-import { NavLink } from 'react-router'
+import { Link, useLocation } from 'react-router'
+import { useApp } from '../estado/contexto'
 import css from './BarraNavegacion.module.css'
 import { Icono, type NombreIcono } from './Icono'
 
-interface Destino {
-  ruta: string
-  texto: string
-  icono: NombreIcono
-}
+/** Rutas sin botón propio: se llega a ellas desde Resumen, así que ese botón sigue marcado. */
+const APARTE = ['/limites', '/ahorros', '/comparar']
 
-const IZQUIERDA: Destino[] = [
-  { ruta: '/', texto: 'Inicio', icono: 'inicio' },
-  { ruta: '/movimientos', texto: 'Movimientos', icono: 'movimientos' },
-]
-const DERECHA: Destino[] = [
-  { ruta: '/ahorros', texto: 'Ahorros', icono: 'ahorros' },
-  { ruta: '/estadisticas', texto: 'Estadísticas', icono: 'estadisticas' },
-]
-
-function Enlace({ ruta, texto, icono }: Destino) {
+function Enlace({ ruta, texto, icono }: { ruta: string; texto: string; icono: NombreIcono }) {
+  const { pathname } = useLocation()
+  const { verMes, mes } = useApp()
+  const activo = ruta === '/' ? !APARTE.includes(pathname) : pathname === ruta
   return (
-    // NavLink sabe si su ruta está abierta. 'end' evita que "/" quede activo en todas.
-    <NavLink to={ruta} end={ruta === '/'} className={({ isActive }) => `${css.enlace} ${isActive ? css.activo : ''}`}>
-      {({ isActive }) => (
-        <>
-          <Icono nombre={icono} tamano={25} grosor={isActive ? 2.6 : 1.9} relleno={isActive && icono === 'inicio'} />
-          <span>{texto}</span>
-        </>
-      )}
-    </NavLink>
+    // "Resumen" siempre vuelve al mes en curso.
+    <Link to={ruta} aria-current={activo ? 'page' : undefined} className={`${css.enlace} ${activo ? css.activo : ''}`} onClick={() => { if (ruta === '/') verMes(mes) }}>
+      <span><Icono nombre={icono} tamano={23} /></span>
+      <span>{texto}</span>
+    </Link>
   )
 }
 
 export function BarraNavegacion({ alAgregar }: { alAgregar: () => void }) {
   return (
     <nav className={css.barra} aria-label="Principal">
-      <div className={css.fondo} aria-hidden="true">
-        <span className={css.lado} />
-        <span className={css.curva}>
-          <svg width="144" height="60" viewBox="0 0 144 60">
-            <path
-              fill="currentColor"
-              d="M0 0H8C23 0 29 7 33 18C39 36 53 47 72 47C91 47 105 36 111 18C115 7 121 0 136 0H144V60H0Z"
-            />
-          </svg>
-        </span>
-        <span className={css.lado} />
-      </div>
-      <div className={css.enlaces}>
-        {IZQUIERDA.map((d) => <Enlace key={d.ruta} {...d} />)}
-        <span /> {/* espacio del botón central */}
-        {DERECHA.map((d) => <Enlace key={d.ruta} {...d} />)}
-      </div>
-      <button type="button" className={css.agregar} aria-label="Agregar" onClick={alAgregar}>
-        <Icono nombre="mas" tamano={30} />
-      </button>
+      <Enlace ruta="/" texto="Resumen" icono="inicio" />
+      <Enlace ruta="/limites" texto="Límites" icono="limites" />
+      <button type="button" className={css.agregar} aria-label="Agregar" onClick={alAgregar}><Icono nombre="mas" tamano={30} grosor={2.6} /></button>
+      <Enlace ruta="/ahorros" texto="Ahorros" icono="ahorros" />
+      <Enlace ruta="/comparar" texto="Comparar" icono="comparar" />
     </nav>
   )
 }

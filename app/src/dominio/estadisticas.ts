@@ -50,6 +50,29 @@ export function comparar(ms: Movimiento[], mes: Mes, hoy: Fecha): Comparacion | 
   }
 }
 
+export interface MesContraMes {
+  ahora: Centavos
+  antes: Centavos
+  categorias: { nombre: string; ahora: Centavos; antes: Centavos }[]
+  /** Primer gasto registrado, si cae dentro del mes anterior: ese mes está incompleto. */
+  desde?: Fecha
+}
+
+/** Este mes contra otro. 'parejo' corta los dos en el mismo día; si no, el otro mes va completo. */
+export function compararCon(ms: Movimiento[], otro: Mes, hoy: Fecha, parejo: boolean): MesContraMes {
+  const x = gastosEntre(ms, `${mesDe(hoy)}-01`, hoy)
+  const y = gastosEntre(ms, `${otro}-01`, parejo ? diaEnMes(otro, diaDe(hoy)) : finDeMes(otro))
+  const sumar = (l: Movimiento[]) => l.reduce((s, m) => s + m.monto, 0)
+  const de = (l: Movimiento[], c: string) => sumar(l.filter((m) => (m.categoria ?? 'Otros') === c))
+  const nombres = agrupar([...x, ...y], (m) => m.categoria).map((p) => p.nombre)
+  const primera = vivos(ms).filter((m) => m.tipo === 'gasto').map((m) => m.fecha).sort()[0]
+  return {
+    ahora: sumar(x), antes: sumar(y),
+    categorias: nombres.map((nombre) => ({ nombre, ahora: de(x, nombre), antes: de(y, nombre) })),
+    desde: primera && primera > diaEnMes(otro, 5) ? primera : undefined,
+  }
+}
+
 export interface Observacion { titulo: string; prueba: string }
 
 /** Frases sobre tus datos. Cada una lleva las cifras de donde sale; sin cifras, no hay frase. */

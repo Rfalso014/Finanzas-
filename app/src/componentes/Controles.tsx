@@ -1,7 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { mesDe, nombreMes, sumarMeses, type Mes } from '../dominio/fechas'
 import { useApp } from '../estado/contexto'
-import { Icono } from './Icono'
 
 export function Chips<T extends string | number>({ opciones, activos, alElegir, texto = String, deslizable = false, nombre }: {
   opciones: readonly T[]; activos: readonly T[]; alElegir: (v: T) => void; texto?: (v: T) => string; deslizable?: boolean; nombre: string
@@ -61,19 +59,15 @@ export function Interruptor({ nombre, detalle, activo, alCambiar }: { nombre: st
   )
 }
 
-export function Progreso({ valor, color }: { valor: number; color: string }) {
-  return <div className="progreso" aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, valor))}%`, background: color }} /></div>
+export function Progreso({ valor, color, alto = 14 }: { valor: number; color: string; alto?: number }) {
+  return <div className="progreso" aria-hidden="true" style={{ height: alto, borderRadius: alto }}><span className="crecer" style={{ width: `${Math.max(0, Math.min(100, valor))}%`, borderRadius: alto, background: color }} /></div>
 }
 
-export const colorLimite = (usado: number) => (usado >= 100 ? 'var(--malo)' : usado >= 85 ? 'var(--grafico-2)' : 'var(--grafico-1)')
-
-export function SelectorMes({ mes, alCambiar }: { mes: Mes; alCambiar: (m: Mes) => void }) {
-  const { hoy } = useApp()
+/** Interruptor de dos o tres opciones, del color de la sección. */
+export function Segmentos<T extends string>({ opciones, activo, alElegir, nombre, fijo = false }: { opciones: readonly (readonly [T, string])[]; activo: T; alElegir: (v: T) => void; nombre: string; fijo?: boolean }) {
   return (
-    <div className="entre">
-      <button type="button" className="boton-icono" aria-label="Mes anterior" onClick={() => alCambiar(sumarMeses(mes, -1))}><Icono nombre="anterior" /></button>
-      <h2 aria-live="polite" style={{ textTransform: 'capitalize' }}>{nombreMes(mes)} {mes.slice(0, 4)}</h2>
-      <button type="button" className="boton-icono" aria-label="Mes siguiente" disabled={mes >= mesDe(hoy)} style={{ opacity: mes >= mesDe(hoy) ? 0.3 : 1 }} onClick={() => alCambiar(sumarMeses(mes, 1))}><Icono nombre="seguir" /></button>
+    <div className="segmentos" role="group" aria-label={nombre} style={fijo ? { background: 'var(--pista)' } : undefined}>
+      {opciones.map(([v, texto]) => <button key={v} type="button" aria-pressed={v === activo} className={v === activo ? 'activo' : ''} onClick={() => alElegir(v)}>{texto}</button>)}
     </div>
   )
 }

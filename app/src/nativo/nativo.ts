@@ -1,5 +1,5 @@
 import { App } from '@capacitor/app'
-import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core'
+import { Capacitor, SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
 import { NativeBiometric } from '@capgo/capacitor-native-biometric'
@@ -23,11 +23,12 @@ export function escucharBotonAtras(): void {
   })
 }
 
-/** La hora y la batería se ven blancas sobre fondo oscuro (Inicio siempre lo es arriba) y negras sobre claro. */
+/** Arriba siempre hay un color fuerte: la hora y la batería van en blanco. Abajo depende del tema. */
 export function pintarBarras(): void {
   if (!esNativa) return
-  const oscuro = document.documentElement.dataset.tema === 'oscuro' || location.pathname === '/'
-  void SystemBars.setStyle({ style: oscuro ? SystemBarsStyle.Dark : SystemBarsStyle.Light })
+  const oscuro = document.documentElement.dataset.tema === 'oscuro'
+  void SystemBars.setStyle({ bar: SystemBarType.StatusBar, style: SystemBarsStyle.Dark })
+  void SystemBars.setStyle({ bar: SystemBarType.NavigationBar, style: oscuro ? SystemBarsStyle.Dark : SystemBarsStyle.Light })
 }
 
 export const hayHuellaNativa = async () => (await NativeBiometric.isAvailable({ useFallback: false })).isAvailable

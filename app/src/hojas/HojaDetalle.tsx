@@ -5,7 +5,7 @@ import { confirmarEsperado, omitirEsperado } from '../datos/recurrentes'
 import { fechaLarga } from '../dominio/fechas'
 import { useApp } from '../estado/contexto'
 
-const TITULO = { gasto: 'Gasto', ingreso: 'Ingreso', transferencia: 'Movimiento de ahorro', apertura: 'Saldo inicial' }
+const TITULO = { gasto: 'Gasto', ingreso: 'Ingreso', transferencia: 'Movimiento de ahorro', apertura: 'Saldo inicial', deuda: 'Préstamo o abono' }
 
 export function HojaDetalle({ id }: { id: string }) {
   const { movimientos, $, abrir, cerrar, ejecutar } = useApp()
@@ -25,11 +25,11 @@ export function HojaDetalle({ id }: { id: string }) {
         <div>{datos.map(([a, b]) => <div key={a} className="dato"><span className="tenue">{a}</span><span className="crece">{b}</span></div>)}</div>
         {error && <p className="error" role="alert">{error}</p>}
         {m.tipo === 'transferencia' ? (
-          <p className="pista">Para corregirlo, agrega o retira dinero desde la meta.</p>
+          <p className="pista">Para corregirlo, guarda o saca dinero desde la meta.</p>
         ) : (
           <div className="fila-botones">
             <button type="button" className="boton-peligro" onClick={async () => setError(await ejecutar(() => eliminarMovimiento(id), `${m.descripcion} eliminado.`, () => restaurarMovimiento(id)))}>Eliminar</button>
-            <button type="button" className="boton-suave" onClick={editar}>Editar</button>
+            {m.tipo !== 'deuda' && <button type="button" className="boton-suave" onClick={editar}>Editar</button>}
           </div>
         )}
       </div>

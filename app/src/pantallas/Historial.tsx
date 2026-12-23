@@ -1,7 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
-import { Icono } from '../componentes/Icono'
+import { Pantalla } from '../componentes/Cabecera'
 import { Vacio } from '../componentes/Vacio'
 import { bd } from '../datos/bd'
 import { fechaCorta } from '../dominio/fechas'
@@ -11,12 +10,11 @@ import { useApp } from '../estado/contexto'
 type Datos = Partial<Record<string, string | number>> | undefined
 const CAMPOS: [string, string][] = [
   ['monto', 'Monto'], ['objetivo', 'Objetivo'], ['fecha', 'Fecha'], ['descripcion', 'Descripción'], ['nombre', 'Nombre'],
-  ['categoria', 'Categoría'], ['tipoGasto', 'Tipo'], ['metodo', 'Método'], ['notas', 'Notas'], ['fechaLimite', 'Fecha límite'],
+  ['categoria', 'Categoría'], ['dia', 'Día'], ['tipoGasto', 'Tipo'], ['metodo', 'Método'], ['notas', 'Notas'], ['fechaLimite', 'Fecha límite'],
 ]
 
 export function Historial() {
   const { $ } = useApp()
-  const navegar = useNavigate()
   const [cantidad, setCantidad] = useState(50)
   const cambios = useLiveQuery(() => bd.historial.orderBy('id').reverse().limit(cantidad + 1).toArray(), [cantidad])
   if (!cambios) return null
@@ -32,12 +30,8 @@ export function Historial() {
   }
 
   return (
-    <main className="pantalla">
-      <header className="encabezado" style={{ marginLeft: -12 }}>
-        <button type="button" className="boton-icono" aria-label="Volver a configuración" onClick={() => navegar('/ajustes')}><Icono nombre="atras" /></button>
-        <h1>Historial</h1>
-      </header>
-      {cambios.length === 0 ? <Vacio icono="movimientos" titulo="Sin cambios todavía" texto="Aquí quedará todo lo que crees, edites o elimines." /> : (
+    <Pantalla titulo="Historial" volver="/ajustes">
+      {cambios.length === 0 ? <Vacio icono="detalles" titulo="Sin cambios todavía" texto="Aquí quedará todo lo que crees, edites o elimines." /> : (
         <ul className="lista">
           {cambios.slice(0, cantidad).map((c) => (
             <li key={c.id} style={{ padding: '12px 16px', overflowWrap: 'anywhere' }}>
@@ -49,6 +43,6 @@ export function Historial() {
         </ul>
       )}
       {cambios.length > cantidad && <button type="button" className="boton-borde" onClick={() => setCantidad(cantidad + 50)}>Ver más</button>}
-    </main>
+    </Pantalla>
   )
 }

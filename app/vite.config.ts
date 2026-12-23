@@ -33,8 +33,8 @@ export default defineConfig({
         start_url: '/',
         display: 'standalone', // se abre sin la barra del navegador
         orientation: 'portrait',
-        background_color: '#0C3B5E',
-        theme_color: '#0C3B5E',
+        background_color: '#5b2ad0',
+        theme_color: '#5b2ad0',
         icons: [
           { src: '/icono-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: '/icono-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
