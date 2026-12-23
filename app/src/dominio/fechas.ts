@@ -66,4 +66,13 @@ export function cuandoFue(f: Fecha, hoy: Fecha): string {
   const dia = local(f).toLocaleDateString('es-DO', { weekday: 'long' })
   return `${dia.charAt(0).toUpperCase()}${dia.slice(1)} ${diaDe(f)}`
 }
+/** "Llega hoy", "Llega mañana", "Llega el viernes 25" o "Llega el 15 ene". */
+export function cuandoLlega(f: Fecha, hoy: Fecha): string {
+  const d = diasEntre(hoy, f)
+  if (d < 0) return 'Ya debió llegar'
+  if (d < 2) return d ? 'Llega mañana' : 'Llega hoy'
+  return `Llega el ${d < 7 ? `${local(f).toLocaleDateString('es-DO', { weekday: 'long' })} ${diaDe(f)}` : fechaCorta(f)}`
+}
+/** Del 1 (lunes) al 7 (domingo). */
+export const numeroDeDia = (f: Fecha) => local(f).getDay() || 7
 export const diaSemana = (f: Fecha) => local(f).toLocaleDateString('es-DO', { weekday: 'short' }).replace('.', '').slice(0, 3)

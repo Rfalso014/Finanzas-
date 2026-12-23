@@ -1,10 +1,17 @@
-import { diaDe, diaEnMes, diasDelMes, mesDe, sumarDias, sumarMeses, type Fecha } from './fechas'
+import { diaDe, diaEnMes, diasDelMes, mesDe, numeroDeDia, sumarDias, sumarMeses, type Fecha } from './fechas'
 import type { Regla } from './tipos'
 
+export const DIAS_LABORALES = [1, 2, 3, 4, 5]
+
 /** Fechas de pago desde el inicio de la regla hasta 'hasta', ambas incluidas. */
-export function fechasDePago(regla: Pick<Regla, 'inicio' | 'frecuencia'>, hasta: Fecha): Fecha[] {
+export function fechasDePago(regla: Pick<Regla, 'inicio' | 'frecuencia' | 'dias'>, hasta: Fecha): Fecha[] {
   const { inicio, frecuencia } = regla
   const fechas: Fecha[] = []
+  if (frecuencia === 'Diario') {
+    const dias = regla.dias ?? DIAS_LABORALES
+    for (let f = inicio; f <= hasta; f = sumarDias(f, 1)) if (dias.includes(numeroDeDia(f))) fechas.push(f)
+    return fechas
+  }
   if (frecuencia === 'Semanal') {
     for (let f = inicio; f <= hasta; f = sumarDias(f, 7)) fechas.push(f)
     return fechas

@@ -5,6 +5,7 @@ import { HojaEscanear } from './HojaEscanear'
 import { HojaFactura } from './HojaFactura'
 import { HojaInstalar } from './HojaInstalar'
 import { HojaMovimiento } from './HojaMovimiento'
+import { HojaSalario } from './HojaSalario'
 import { HojaGuardarCopia, HojaLimite, HojaPin, HojaRegla, HojaRestaurar, HojaSaldo } from './HojasAjustes'
 import { HojaMeta } from './HojasMeta'
 import { HojaAbono, HojaDeuda, HojaFiesta, HojaPago } from './HojasPlan'
@@ -18,6 +19,7 @@ export function HojaActual() {
     case 'detalle': return <HojaDetalle id={h.id} />
     case 'esperado': return <HojaEsperado id={h.id} />
     case 'regla': return <HojaRegla regla={h.regla} />
+    case 'salario': return <HojaSalario regla={h.regla} />
     case 'meta': return <HojaMeta meta={h.meta} inicial={h.inicial} />
     case 'fiesta': return <HojaFiesta nombre={h.nombre} />
     case 'pago': return <HojaPago pago={h.pago} />

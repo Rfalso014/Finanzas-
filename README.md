@@ -1,6 +1,6 @@
 # Finanzas personales
 
-App de ingresos, gastos, límites, pagos fijos, deudas y metas de ahorro. Los datos se guardan solo en el teléfono.
+App de ingresos, gastos, límites, pagos fijos, deudas y metas de ahorro. Los datos se guardan en el teléfono y, si creas una cuenta, también en Supabase, cifrados antes de salir.
 
 ## Instalar en Android
 

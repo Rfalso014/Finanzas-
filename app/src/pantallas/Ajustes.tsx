@@ -9,6 +9,7 @@ import { fechaLarga, hoy as fechaDe } from '../dominio/fechas'
 import { useApp } from '../estado/contexto'
 import { esNativa } from '../nativo/nativo'
 import { TarjetaVersion } from '../nativo/TarjetaVersion'
+import { useNube } from '../nube/cuenta'
 import { estaInstalada, useInstalar } from '../pwa/instalacion'
 import { guardarPreferencia, usePreferencia, type PreferenciaTema } from '../tema/tema'
 
@@ -21,6 +22,7 @@ const TEMAS: { valor: PreferenciaTema; texto: string }[] = [
 export function Ajustes() {
   const { ajustes, movimientos, $, abrir, avisar } = useApp()
   const navegar = useNavigate()
+  const nube = useNube()
   const instalar = useInstalar()
   const instalada = estaInstalada()
   const tema = usePreferencia()
@@ -78,7 +80,7 @@ export function Ajustes() {
 
       <section>
         <h2>Copia de seguridad</h2>
-        <p className="tenue" style={{ margin: '6px 0 14px' }}>Tus datos viven solo en este teléfono. {ajustes.ultimaCopia ? `Última copia: ${fechaLarga(fechaDe(new Date(ajustes.ultimaCopia)))}.` : 'Aún no has guardado ninguna copia.'}</p>
+        <p className="tenue" style={{ margin: '6px 0 14px' }}>{nube.correo ? 'Además de tu cuenta, puedes guardar un archivo aparte.' : 'Tus datos viven solo en este teléfono.'} {ajustes.ultimaCopia ? `Última copia: ${fechaLarga(fechaDe(new Date(ajustes.ultimaCopia)))}.` : 'Aún no has guardado ninguna copia.'}</p>
         <div className="fila-botones">
           <button type="button" className="boton-suave" onClick={() => abrir({ tipo: 'guardarCopia' })}>Guardar copia</button>
           <button type="button" className="boton-borde" onClick={() => abrir({ tipo: 'restaurar' })}>Restaurar</button>

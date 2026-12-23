@@ -18,6 +18,7 @@
     "@capacitor/share": "^9.0.3",
     "@capgo/capacitor-native-biometric": "^9.0.2",
     "@fontsource-variable/outfit": "^5.3.1",
+    "@supabase/supabase-js": "^2.121.0",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
     "jsqr": "^1.4.0",

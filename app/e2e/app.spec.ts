@@ -57,7 +57,7 @@ async function revisarAncho(p: Page, donde: string) {
   })
   expect(mal, donde).toEqual({ fuera: 0, botones: [] })
 }
-const RUTAS = ['/', '/mas', '/buscar', '/gastos', '/lista', '/limites', '/ahorros', '/comparar', '/pagos', '/deudas', '/alcanza', '/ingresos', '/ajustes', '/historial']
+const RUTAS = ['/', '/cuenta', '/mas', '/buscar', '/gastos', '/lista', '/limites', '/ahorros', '/comparar', '/pagos', '/deudas', '/alcanza', '/ingresos', '/ajustes', '/historial']
 
 test('registrar, editar, deshacer, límites, metas e ingresos cuadran', async ({ page: p }) => {
   const errores = vigilar(p)
@@ -116,11 +116,12 @@ test('registrar, editar, deshacer, límites, metas e ingresos cuadran', async ({
 
   // Ingreso futuro: no suma hasta confirmarlo
   await p.goto('/ingresos')
-  await boton(p, 'Agregar ingreso').click()
+  await boton(p, 'Poner mi salario').click()
+  await boton(p, 'Quincenal').click()
   await p.getByRole('dialog').getByPlaceholder('0').fill('32000')
-  await p.getByLabel('Frecuencia').selectOption('Quincenal')
-  await p.getByLabel('Primer pago').fill(sumarDias(hoy(), 1))
-  await boton(p, 'Guardar ingreso').click()
+  await p.getByLabel('Próximo cobro').fill(sumarDias(hoy(), 1))
+  await foto(p, 'salario')
+  await boton(p, 'Guardar mi salario').click()
   await irA(p, 'Inicio')
   await expect(disponible(p)).toHaveText('RD$16,000')
   await p.goto('/ingresos')
@@ -138,6 +139,40 @@ test('registrar, editar, deshacer, límites, metas e ingresos cuadran', async ({
   // Nada se sale de la pantalla, ni con el teléfono más angosto
   await p.setViewportSize({ width: 320, height: 640 })
   for (const ruta of RUTAS) { await p.goto(ruta); await p.locator('main').waitFor(); await revisarAncho(p, ruta) }
+  expect(errores).toEqual([])
+})
+
+test('el salario diario se suma por días y se puede pasar a semanal', async ({ page: p }) => {
+  const errores = vigilar(p)
+  await p.clock.setFixedTime(new Date('2026-12-22T10:00:00')) // martes
+  await saldo(p, '1000')
+  await boton(p, /^Mi salario/).click()
+  await boton(p, 'Diario').click()
+  await p.getByRole('dialog').getByPlaceholder('0').fill('500')
+  await expect(p.getByText('Se suman RD$500 hoy. Después: 23 dic y 24 dic.')).toBeVisible()
+  await foto(p, 'salario-diario')
+  await p.setViewportSize({ width: 320, height: 640 }); await revisarAncho(p, 'salario'); await p.setViewportSize({ width: 375, height: 812 })
+  await boton(p, 'Guardar mi salario').click()
+  await expect(disponible(p)).toHaveText('RD$1,500')
+  await expect(boton(p, /^Mi salario/)).toContainText('Llega mañana')
+
+  // Tres días después hay tres cobros sin confirmar (23, 24 y 25)
+  await p.clock.setFixedTime(new Date('2026-12-25T10:00:00'))
+  await p.goto('/ingresos')
+  await expect(boton(p, /^Ya recibí Sueldo/)).toHaveCount(4) // y el próximo, el lunes 28
+  await foto(p, 'ingresos-diario')
+  await boton(p, 'Ya recibí los 3 que tocaban').click()
+  await expect(boton(p, /^Ya recibí Sueldo/)).toHaveCount(1)
+
+  await boton(p, /^Sueldo, diario/).click()
+  await boton(p, 'Semanal').click()
+  await p.getByRole('dialog').getByPlaceholder('0').fill('3000')
+  await p.getByLabel('Próximo cobro').fill('2026-12-31')
+  await boton(p, 'Guardar cambios').click()
+  await expect(boton(p, /^Sueldo, semanal/)).toContainText('RD$3,000. Llega el jueves 31')
+  await expect(p.getByRole('button', { name: /^Ya recibí Sueldo/ })).toHaveCount(1)
+  await irA(p, 'Inicio')
+  await expect(disponible(p)).toHaveText('RD$3,000')
   expect(errores).toEqual([])
 })
 

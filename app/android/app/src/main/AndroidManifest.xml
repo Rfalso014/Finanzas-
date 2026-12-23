@@ -43,7 +43,7 @@
 
     <!-- Permissions -->
 
-    <!-- Capacitor sirve la app desde el propio teléfono. La política de seguridad impide contactar otros servidores. -->
+    <!-- Capacitor sirve la app desde el propio teléfono. La política de seguridad solo permite contactar con Supabase, y solo se usa si creas una cuenta. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Escanear facturas. Android pregunta la primera vez que se usa. -->
     <uses-permission android:name="android.permission.CAMERA" />

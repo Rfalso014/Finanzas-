@@ -29,6 +29,9 @@ describe('fase 3: ingresos recurrentes', () => {
     expect(fechasDePago({ inicio: '2026-12-15', frecuencia: 'Quincenal' }, '2027-03-01')).toEqual(['2026-12-15', '2026-12-30', '2027-01-15', '2027-01-30', '2027-02-15', '2027-02-28'])
     expect(fechasDePago({ inicio: '2026-12-30', frecuencia: 'Quincenal' }, '2027-01-31')).toEqual(['2026-12-30', '2027-01-15', '2027-01-30'])
     expect(fechasDePago({ inicio: '2027-01-31', frecuencia: 'Mensual' }, '2027-04-30')).toEqual(['2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30'])
+    // Diario: de lunes a viernes si no se dice otra cosa. El 24 de diciembre de 2026 es jueves.
+    expect(fechasDePago({ inicio: '2026-12-24', frecuencia: 'Diario' }, '2026-12-29')).toEqual(['2026-12-24', '2026-12-25', '2026-12-28', '2026-12-29'])
+    expect(fechasDePago({ inicio: '2026-12-24', frecuencia: 'Diario', dias: [6, 7] }, '2026-12-31')).toEqual(['2026-12-26', '2026-12-27'])
     expect(fechasDePago({ inicio: '2026-12-18', frecuencia: 'Semanal' }, '2027-01-01')).toEqual(['2026-12-18', '2026-12-25', '2027-01-01'])
   })
   it('no suma nada antes de confirmarlo y no lo suma dos veces', async () => {

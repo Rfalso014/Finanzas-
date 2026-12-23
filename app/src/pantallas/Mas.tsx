@@ -6,11 +6,13 @@ import { cuandoVence, abonado, pagosDelMes } from '../dominio/plan'
 import { fechaCorta } from '../dominio/fechas'
 import { estadoPresupuestos, fraseDeLimites } from '../dominio/presupuestos'
 import { useApp } from '../estado/contexto'
+import { useNube } from '../nube/cuenta'
 
 /** Todo lo que no se usa a diario, con una frase que dice cómo va. */
 export function Mas() {
   const { movimientos, pagos, deudas, esperados, presupuestos, ajustes, hoy, mes, abrir } = useApp()
   const navegar = useNavigate()
+  const nube = useNube()
   const lista = pagosDelMes(pagos, movimientos, mes)
   const proximo = lista.find((p) => !p.pagado)
   const llega = esperados.find((e) => e.estado === 'pendiente')
@@ -38,6 +40,7 @@ export function Mas() {
       </section>
       <section>
         <h2>La app</h2>
+        <Ir icono="copia" color={AZUL} titulo="Mi cuenta" texto={!nube.correo ? 'Para no perder tus datos' : nube.fase === 'caducada' ? 'Vuelve a entrar' : nube.fase === 'error' ? 'No se pudo guardar' : 'Tus datos se guardan solos'} clase={nube.fase === 'caducada' || nube.fase === 'error' ? 'ojo' : ''} alTocar={() => navegar('/cuenta')} />
         <Ir icono="ajustes" color={GRIS} titulo="Configuración" texto="PIN, copias, avisos y moneda" alTocar={() => navegar('/ajustes')} />
       </section>
     </Pantalla>

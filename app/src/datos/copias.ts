@@ -13,7 +13,7 @@ const monto = z.number().int().positive()
 const suelto = z.looseObject({})
 
 /** Se revisa todo antes de tocar la base: una copia dañada no puede borrar tus datos actuales. */
-const esquemaTablas = z.object({
+export const esquemaTablas = z.object({
   movimientos: z.array(z.looseObject({ id, tipo: z.enum(['apertura', 'ingreso', 'gasto', 'transferencia', 'deuda']), monto, fecha, descripcion: z.string() })),
   metas: z.array(z.looseObject({ id, nombre: z.string(), objetivo: monto })),
   reglas: z.array(z.looseObject({ id, monto, inicio: fecha })),

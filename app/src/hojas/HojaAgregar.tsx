@@ -132,6 +132,7 @@ export function HojaAgregar({ inicial }: { inicial: Extract<HojaAbierta, { tipo:
           {detalles
             ? <button type="button" className="boton-texto" onClick={() => abrir({ tipo: 'movimiento', clase, inicial: { monto, categoria: inicial.categoria ?? (clase === 'gasto' ? 'Alimentación' : 'Salario'), metodo, descripcion: nombre, fecha } })}>Más opciones</button>
             : <button type="button" className="boton-texto" onClick={() => setDetalles(true)}>Nombre y fecha</button>}
+          {clase === 'ingreso' && <button type="button" className="boton-texto" onClick={() => abrir({ tipo: 'salario' })}>Es mi salario fijo</button>}
           {clase === 'gasto' && <button type="button" className="boton-texto" onClick={() => abrir({ tipo: 'escanear' })}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Icono nombre="escanear" tamano={20} />Escanear factura</span></button>}
         </div>
       )}

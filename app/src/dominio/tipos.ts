@@ -14,7 +14,7 @@ export const nombreCategoria = (c = 'Otros') => CORTO[c] ?? c
 export const CATEGORIAS_INGRESO = ['Salario', 'Trabajo independiente', 'Venta', 'Regalo', 'Otros'] as const
 export const METODOS = ['Efectivo', 'Tarjeta', 'Transferencia'] as const
 export const TIPOS_GASTO = ['Variable', 'Fijo'] as const
-export const FRECUENCIAS = ['Ocasional', 'Semanal', 'Quincenal', 'Mensual'] as const
+export const FRECUENCIAS = ['Ocasional', 'Diario', 'Semanal', 'Quincenal', 'Mensual'] as const
 export type Frecuencia = (typeof FRECUENCIAS)[number]
 export type FrecuenciaFija = Exclude<Frecuencia, 'Ocasional'>
 
@@ -74,6 +74,8 @@ export interface Regla {
   monto: Centavos
   categoria: string
   frecuencia: FrecuenciaFija
+  /** Solo si es diario: días en que se cobra, del 1 (lunes) al 7 (domingo). */
+  dias?: number[]
   inicio: Fecha
   activa: boolean
 }

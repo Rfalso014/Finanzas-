@@ -13,6 +13,7 @@ import { Ajustes } from './pantallas/Ajustes'
 import { Candado } from './pantallas/Bloqueo'
 import { Alcanza } from './pantallas/Alcanza'
 import { Comparar } from './pantallas/Comparar'
+import { Cuenta } from './pantallas/Cuenta'
 import { Deudas } from './pantallas/Deudas'
 import { Historial } from './pantallas/Historial'
 import { Ingresos } from './pantallas/Ingresos'
@@ -22,12 +23,14 @@ import { Inicio } from './pantallas/Inicio'
 import { Mas } from './pantallas/Mas'
 import { Limites } from './pantallas/Limites'
 import { Pagos } from './pantallas/Pagos'
+import { useSincronizacion } from './nube/cuenta'
 import { AvisoVersion } from './pwa/AvisoVersion'
 
 function Contenido() {
   const { pathname } = useLocation()
   const { abrir } = useApp()
   useRecordatorios()
+  useSincronizacion()
 
   // Cada pantalla empieza arriba, aunque la anterior estuviera desplazada.
   // Las llaves importan: sin ellas el efecto devolvería lo que devuelve scrollTo (una promesa
@@ -53,6 +56,7 @@ function Contenido() {
         <Route path="/deudas" element={<Deudas />} />
         <Route path="/alcanza" element={<Alcanza />} />
         <Route path="/ajustes" element={<Ajustes />} />
+        <Route path="/cuenta" element={<Cuenta />} />
         <Route path="/historial" element={<Historial />} />
         {/* Una dirección desconocida lleva a Inicio */}
         <Route path="*" element={<Navigate to="/" replace />} />

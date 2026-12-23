@@ -1,13 +1,17 @@
 import { ErrorContable } from '../dominio/contabilidad'
 import { MONTO_MAXIMO } from '../dominio/dinero'
-import { diasEntre, esFecha, finDeMes, hoy, mesDe, sumarMeses, type Fecha } from '../dominio/fechas'
+import { diasEntre, esFecha, finDeMes, hoy, mesDe, sumarDias, sumarMeses, type Fecha } from '../dominio/fechas'
 import { fechasDePago } from '../dominio/recurrencia'
 import { PRINCIPAL, type Esperado, type Regla } from '../dominio/tipos'
 import { anotar, bd, enTransaccion } from './bd'
 import { insertar } from './movimientos'
 
-/** Se preparan los pagos hasta el final del mes próximo. */
-const horizonte = (h: Fecha) => finDeMes(sumarMeses(mesDe(h), 1))
+/** Se preparan los pagos hasta el final del mes próximo. Los diarios, solo los de este mes o los de la próxima semana: serían demasiados. */
+function horizonte(h: Fecha, r: Regla): Fecha {
+  if (r.frecuencia !== 'Diario') return finDeMes(sumarMeses(mesDe(h), 1))
+  const semana = sumarDias(h, 7), mes = finDeMes(mesDe(h))
+  return semana > mes ? semana : mes
+}
 
 /**
  * Crea los pagos que falten. Se puede llamar mil veces: la clave "regla:fecha"
@@ -17,7 +21,7 @@ export function generarEsperados(h = hoy()): Promise<void> {
   return enTransaccion(async () => {
     for (const r of await bd.reglas.toArray()) {
       if (!r.activa) continue
-      for (const fecha of fechasDePago(r, horizonte(h))) {
+      for (const fecha of fechasDePago(r, horizonte(h, r))) {
         const id = `${r.id}:${fecha}`
         if (await bd.esperados.get(id)) continue
         const { descripcion, monto, categoria, frecuencia } = r
@@ -33,6 +37,7 @@ function validarRegla(d: DatosRegla): void {
   if (!Number.isSafeInteger(d.monto) || d.monto <= 0 || d.monto > MONTO_MAXIMO) throw new ErrorContable('Escribe un monto mayor que cero.')
   if (!d.descripcion.trim()) throw new ErrorContable('Escribe una descripción.')
   if (!esFecha(d.inicio)) throw new ErrorContable('La fecha no es válida.')
+  if (d.frecuencia === 'Diario' && d.dias?.length === 0) throw new ErrorContable('Elige al menos un día.')
   if (Math.abs(diasEntre(d.inicio, hoy())) > 366) throw new ErrorContable('El primer pago debe estar a menos de un año.')
 }
 
@@ -44,7 +49,8 @@ export function crearRegla(d: DatosRegla): Promise<string> {
     await bd.reglas.add(regla)
     await anotar(regla.id, `Ingreso ${d.frecuencia.toLowerCase()} creado: ${regla.descripcion}`, undefined, regla)
     await generarEsperados()
-    if (d.inicio <= hoy()) await confirmarEsperado(`${regla.id}:${d.inicio}`, d.inicio)
+    // Un pago diario puede empezar en un día que no se trabaja: entonces no hay nada que recibir.
+    if (d.inicio <= hoy() && (await bd.esperados.get(`${regla.id}:${d.inicio}`))) await confirmarEsperado(`${regla.id}:${d.inicio}`, d.inicio)
     return regla.id
   })
 }
@@ -60,6 +66,21 @@ export function editarRegla(id: string, d: Pick<DatosRegla, 'descripcion' | 'mon
     await bd.esperados.where('reglaId').equals(id).filter((e) => e.estado === 'pendiente')
       .modify({ descripcion: despues.descripcion, monto: d.monto, categoria: d.categoria })
     await anotar(id, `Ingreso recurrente editado: ${despues.descripcion}`, antes, despues)
+  })
+}
+
+/** Si solo cambia el monto o el nombre, se edita. Si cambia el calendario, termina el anterior y empieza otro. */
+export function cambiarSalario(id: string, d: DatosRegla): Promise<void> {
+  return enTransaccion(async () => {
+    const antes = await bd.reglas.get(id)
+    if (!antes) throw new ErrorContable('Ese ingreso ya no existe.')
+    const mismo = antes.frecuencia === d.frecuencia && String(antes.dias ?? '') === String(d.dias ?? '')
+      && (await bd.esperados.get(`${id}:${d.inicio}`))?.estado === 'pendiente'
+    if (mismo) return editarRegla(id, d)
+    // Desde mañana: lo de hoy pertenece al calendario anterior y así no se cuenta dos veces.
+    if (d.inicio <= hoy()) throw new ErrorContable('El próximo cobro debe ser desde mañana.')
+    await detenerRegla(id)
+    await crearRegla(d)
   })
 }
 

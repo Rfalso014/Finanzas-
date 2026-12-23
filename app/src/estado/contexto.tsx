@@ -18,6 +18,7 @@ export type HojaAbierta =
   | { tipo: 'detalle'; id: string }
   | { tipo: 'esperado'; id: string }
   | { tipo: 'regla'; regla: Regla }
+  | { tipo: 'salario'; regla?: Regla }
   | { tipo: 'meta'; meta?: Meta; inicial?: { nombre: string; objetivo: string } }
   | { tipo: 'fiesta'; nombre: string }
   | { tipo: 'pago'; pago?: PagoFijo }

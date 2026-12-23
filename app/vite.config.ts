@@ -1,12 +1,13 @@
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
+import { URL_NUBE } from './src/nube/config'
 
-// El navegador solo permite a la app cargar y contactar su propia dirección.
+// El navegador solo permite a la app cargar su propia dirección, y contactar además con tu proyecto de Supabase.
 // Aunque una librería tuviera un fallo, no podría enviar tus datos a otro servidor.
 const POLITICA = [
   "default-src 'self'", "img-src 'self' data: blob:", "style-src 'self' 'unsafe-inline'",
-  "connect-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'none'",
+  `connect-src 'self' ${URL_NUBE}`, "object-src 'none'", "base-uri 'none'", "form-action 'none'",
 ].join('; ')
 
 export default defineConfig({

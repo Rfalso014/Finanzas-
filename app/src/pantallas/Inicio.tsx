@@ -9,10 +9,11 @@ import { Vacio } from '../componentes/Vacio'
 import { eliminarMovimiento } from '../datos/movimientos'
 import { pagar } from '../datos/pagos'
 import { resumir, saldo } from '../dominio/contabilidad'
-import { cuandoFue, diasEntre, diaSemana, hoy as fechaDe, sumarDias } from '../dominio/fechas'
+import { cuandoFue, cuandoLlega, diasEntre, diaSemana, hoy as fechaDe, sumarDias } from '../dominio/fechas'
 import { alDia, cuandoVence, pagosDelMes, porPagar } from '../dominio/plan'
 import { estadoPresupuestos, fraseDeLimites } from '../dominio/presupuestos'
 import { useApp, type HojaAbierta } from '../estado/contexto'
+import { useNube } from '../nube/cuenta'
 import { AvisoInstalar } from '../pwa/AvisoInstalar'
 import css from './Inicio.module.css'
 
@@ -109,15 +110,18 @@ const FICHAS: [NombreIcono, string, string, string, string | HojaAbierta][] = [
 ]
 
 export function Inicio() {
-  const { movimientos, metas, esperados, presupuestos, facturas, pagos, ajustes, hoy, mes, abrir, ejecutar, avisar } = useApp()
+  const { movimientos, metas, reglas, esperados, presupuestos, facturas, pagos, ajustes, hoy, mes, abrir, ejecutar, avisar } = useApp()
   const navegar = useNavigate()
   const proximo = pagosDelMes(pagos, movimientos, mes).find((p) => !p.pagado)
   const frase = ajustes.avisos ? fraseDeLimites(estadoPresupuestos(presupuestos, movimientos, mes), ajustes.umbrales) : null
   // La meta que está más cerca de completarse.
   const meta = metas.map((m) => ({ m, parte: saldo(movimientos, m.id) / m.objetivo })).filter((x) => x.parte < 1).sort((a, b) => b.parte - a.parte)[0]
   const llego = esperados.filter((e) => e.estado === 'pendiente' && e.fecha <= hoy)
+  const salario = reglas.some((r) => r.categoria === 'Salario')
+  const cobro = esperados.find((e) => e.estado === 'pendiente' && e.categoria === 'Salario' && e.fecha > hoy)
   const pendientes = facturas.filter((f) => f.estado === 'pendiente')
-  const sinCopia = movimientos.length >= 10 && (!ajustes.ultimaCopia || diasEntre(fechaDe(new Date(ajustes.ultimaCopia)), hoy) > 30)
+  const nube = useNube()
+  const sinCopia = !nube.correo && movimientos.length >= 10 && (!ajustes.ultimaCopia || diasEntre(fechaDe(new Date(ajustes.ultimaCopia)), hoy) > 30)
 
   const yaPague = async () => {
     const error = await ejecutar(() => pagar(proximo!.pago.id, mes), `${proximo!.pago.nombre} pagado.`, eliminarMovimiento)
@@ -130,6 +134,7 @@ export function Inicio() {
         <>
           <Vacio icono="ingreso" titulo="Empieza con lo que tienes" texto="Escribe cuánto dinero tienes hoy. Después registra tus gastos e ingresos con el botón +." />
           <button type="button" className="boton-primario" onClick={() => abrir({ tipo: 'saldo' })}>Escribir mi saldo</button>
+          {!nube.correo && <button type="button" className="boton-texto" onClick={() => navegar('/cuenta')}>Ya tengo una cuenta</button>}
         </>
       )}
       <AvisoInstalar />
@@ -143,7 +148,9 @@ export function Inicio() {
       <div className="lineas">
         {llego.length > 0 && <Ir icono="reloj" color={AZUL} titulo={llego[0]!.descripcion} texto="¿Ya lo recibiste?" clase="ojo" alTocar={() => abrir({ tipo: 'esperado', id: llego[0]!.id })} />}
         {pendientes.map((f) => <Ir key={f.id} icono="factura" color={ROSA} titulo="Factura sin registrar" texto={f.comercio} clase="ojo" alTocar={() => abrir({ tipo: 'factura', id: f.id })} />)}
-        {sinCopia && <Ir icono="copia" color={AZUL} titulo="Guarda una copia de seguridad" texto="Tus datos solo están en este teléfono" clase="ojo" alTocar={() => abrir({ tipo: 'guardarCopia' })} />}
+        {nube.fase === 'caducada' && <Ir icono="copia" color={AZUL} titulo="Vuelve a entrar en tu cuenta" texto="Tus cambios no se están subiendo" clase="ojo" alTocar={() => navegar('/cuenta')} />}
+        {sinCopia && <Ir icono="copia" color={AZUL} titulo="No pierdas tus datos" texto="Solo están en este teléfono" clase="ojo" alTocar={() => navegar('/cuenta')} />}
+        <Ir icono="ingreso" color={VERDE} titulo="Mi salario" texto={cobro ? cuandoLlega(cobro.fecha, hoy) : salario ? 'Mira tus cobros' : '¿Cada cuánto cobras?'} alTocar={() => (salario || cobro ? navegar('/ingresos') : abrir({ tipo: 'salario' }))} />
         <Ir icono="limites" color={NARANJA} titulo="Mis gastos" texto={frase?.texto ?? 'Míralos por categoría'} clase={frase && frase.nivel !== 'bien' ? 'ojo' : ''} alTocar={() => navegar('/gastos')} />
         <Ir icono="ahorros" color={AMBAR} titulo="Mis ahorros" texto={meta ? `${meta.m.nombre}: ${fraseMeta(meta.parte).toLowerCase()}` : metas.length ? 'Completaste tus metas' : 'Crea tu primera meta'} alTocar={() => navegar('/ahorros')} />
       </div>
