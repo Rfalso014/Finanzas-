@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Pantalla } from '../componentes/Cabecera'
-import { AMBAR, AZUL, colorCategoria, disco, MORADO, NARANJA, ROSA, VERDE } from '../componentes/colores'
+import { AMBAR, AZUL, colorCategoria, MORADO, NARANJA, ROSA, VERDE } from '../componentes/colores'
 import { Insignia, Ir } from '../componentes/Controles'
 import { FilaMovimiento } from '../componentes/FilaMovimiento'
 import { Icono, iconoCategoria, type NombreIcono } from '../componentes/Icono'
+import { Destinos } from '../componentes/SelectorCategoria'
 import { Vacio } from '../componentes/Vacio'
 import { eliminarMovimiento } from '../datos/movimientos'
 import { pagar } from '../datos/pagos'
@@ -53,22 +54,18 @@ function Dial() {
   const r = resumir(movimientos, `${mes}-01`, hoy)
   const total = r.gastos + Math.max(0, r.ahorro) + porPagar(pagosDelMes(pagos, movimientos, mes)) + Math.max(0, libre)
   const parte = total > 0 ? Math.max(0, libre) / total : 0
-  const vuelta = 2 * Math.PI * 124
   const texto = $(cifra)
   const cambiar = () => { localStorage.setItem(VISTA, delMes ? 'hoy' : 'mes'); setDelMes(!delMes) }
 
   return (
     <>
-      <button type="button" className={css.dial} aria-describedby="dial-ayuda" onClick={cambiar}>
-        <svg viewBox="0 0 276 276" fill="none" strokeWidth="22" strokeLinecap="round" aria-hidden="true">
-          <circle cx="138" cy="138" r="124" stroke="#fff" strokeOpacity="0.18" />
-          <circle cx="138" cy="138" r="124" stroke="#b9f5d4" strokeOpacity={parte ? 1 : 0} strokeDasharray={`${parte * vuelta} ${vuelta + 1}`} />
-        </svg>
-        <span>
+      <button type="button" className={`visor ${css.dial}`} aria-describedby="dial-ayuda" onClick={cambiar}>
+        <span className={css.arriba}>
           <span>{falta ? 'Este mes te faltan' : delMes ? 'Te quedan este mes' : 'Hoy puedes gastar'}</span>
-          <strong data-cifra style={{ fontSize: texto.length > 12 ? 26 : texto.length > 9 ? 33 : texto.length > 7 ? 38 : 44 }}>{texto}</strong>
-          {!falta && <i aria-hidden="true"><u className={delMes ? '' : css.aqui} /><u className={delMes ? css.aqui : ''} /></i>}
+          {!falta && <span className={css.luces} aria-hidden="true"><u className={delMes ? '' : css.aqui}>HOY</u><u className={delMes ? css.aqui : ''}>MES</u></span>}
         </span>
+        <strong data-cifra style={{ fontSize: texto.length > 12 ? 30 : texto.length > 9 ? 40 : 50 }}>{texto}</strong>
+        <span className={css.barra} aria-hidden="true"><i style={{ width: `${parte * 100}%` }} /></span>
       </button>
       <span id="dial-ayuda" hidden>Toca para cambiar entre hoy y el mes</span>
       <button type="button" className={css.busca} onClick={() => navegar('/buscar')}><Icono nombre="buscar" />Busca o pregunta algo</button>
@@ -86,7 +83,7 @@ function Semana() {
   const mayor = Math.max(1, ...dias.map((f) => sumar(de(f))))
   const suyos = de(activo)
   return (
-    <section className="pila">
+    <section className="visor">
       <h2>Tu semana</h2>
       <div className={css.semana} role="group" aria-label="Gastos de los últimos siete días">
         {dias.map((f) => (
@@ -102,11 +99,10 @@ function Semana() {
   )
 }
 
-const FICHAS: [NombreIcono, string, string, string, string | HojaAbierta][] = [
-  ['deudas', VERDE, 'Deudas', 'Debo y me deben', '/deudas'],
-  ['alcanza', MORADO, '¿Me alcanza?', 'Antes de comprar', '/alcanza'],
-  ['comparar', AZUL, 'Comparar', 'Con otros meses', '/comparar'],
-  ['escanear', ROSA, 'Escanear', 'Foto de una factura', { tipo: 'escanear' }],
+/** Las teclas de Inicio. */
+const TECLAS: [NombreIcono, string, string, string | HojaAbierta][] = [
+  ['escanear', ROSA, 'Escanear', { tipo: 'escanear' }], ['deudas', VERDE, 'Deudas', '/deudas'],
+  ['alcanza', MORADO, '¿Me alcanza?', '/alcanza'], ['comparar', AZUL, 'Comparar', '/comparar'],
 ]
 
 export function Inicio() {
@@ -139,6 +135,7 @@ export function Inicio() {
         </>
       )}
       <AvisoInstalar />
+      <Destinos nombre="Accesos" opciones={TECLAS.map(([icono, color, texto, va]) => ({ clave: texto, texto, icono, color, accion: () => (typeof va === 'string' ? navegar(va) : abrir(va)) }))} alElegir={() => {}} />
       {proximo && (
         <div className="fila fila-tarjeta">
           <Insignia icono={iconoCategoria(proximo.pago.categoria)} color={colorCategoria(proximo.pago.categoria)} />
@@ -156,18 +153,10 @@ export function Inicio() {
         <Ir icono="limites" color={NARANJA} titulo="Mis gastos" texto={frase?.texto ?? 'Míralos por categoría'} clase={frase && frase.nivel !== 'bien' ? 'ojo' : ''} alTocar={() => navegar('/gastos')} />
         <Ir icono="ahorros" color={AMBAR} titulo="Mis ahorros" texto={meta ? `${meta.m.nombre}: ${fraseMeta(meta.parte).toLowerCase()}` : metas.length ? 'Lograste tus metas' : 'Crea tu primera meta'} alTocar={() => navegar('/ahorros')} />
       </div>
-      <section className="pila">
-        <h2>¿Qué quieres hacer?</h2>
-        <div className="fichas">
-          {FICHAS.map(([icono, color, titulo, texto, va]) => (
-            <button key={titulo} type="button" style={disco(color)} onClick={() => (typeof va === 'string' ? navegar(va) : abrir(va))}><Insignia icono={icono} color={color} /><b>{titulo}</b>{texto}</button>
-          ))}
-        </div>
-      </section>
       {movimientos.length > 0 && (
         <>
           <Semana />
-          <section>
+          <section className="ticket">
             <div className="entre"><h2>Lo último</h2><button type="button" className="boton-texto" onClick={() => navegar('/lista')}>Ver todo</button></div>
             <ul className="lista">{movimientos.slice(0, 3).map((m) => <FilaMovimiento key={m.id} m={m} />)}</ul>
           </section>

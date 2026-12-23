@@ -23,7 +23,7 @@ export function HojaActual() {
     case 'salario': return <HojaSalario regla={h.regla} />
     case 'meta': return <HojaMeta meta={h.meta} inicial={h.inicial} />
     case 'fiesta': return <HojaFiesta metaId={h.metaId} primera={h.primera} />
-    case 'pago': return <HojaPago pago={h.pago} inicial={h.inicial} />
+    case 'pago': return <HojaPago pago={h.pago} />
     case 'deuda': return <HojaDeuda lado={h.lado} deuda={h.deuda} monto={h.monto} />
     case 'abono': return <HojaAbono deuda={h.deuda} monto={h.monto} />
     case 'limite': return <HojaLimite categoria={h.categoria} />

@@ -23,7 +23,7 @@ export type HojaAbierta =
   | { tipo: 'salario'; regla?: Regla }
   | { tipo: 'meta'; meta?: Meta; inicial?: { nombre: string; objetivo: string } }
   | { tipo: 'fiesta'; metaId: string; primera?: boolean }
-  | { tipo: 'pago'; pago?: PagoFijo; inicial?: { monto: string; nombre: string } }
+  | { tipo: 'pago'; pago?: PagoFijo }
   | { tipo: 'deuda'; lado: Deuda['lado']; deuda?: Deuda; monto?: string }
   | { tipo: 'abono'; deuda: Deuda; monto?: string }
   | { tipo: 'limite'; categoria?: string }

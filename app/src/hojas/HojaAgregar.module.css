@@ -1,0 +1,43 @@
+/* La mesa: el ticket cuelga justo encima de la caja. */
+.mesa { flex: 1; padding: 4px 20px 0; display: flex; flex-direction: column; gap: 10px; }
+.clases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 4px; border-radius: 20px; background: rgb(255 255 255 / 0.16); }
+.clases button { min-height: 44px; padding: 0 0 2px; border: 0; border-radius: 16px; background: none; font-size: min(0.9375rem, 16px); font-weight: 600; }
+.clases [aria-pressed='true'] { background: var(--suelo); color: var(--tinta); font-weight: 700; box-shadow: var(--relieve); }
+.atajos { display: flex; gap: 8px; flex-wrap: wrap; }
+.atajos button { flex: 1; min-height: 44px; padding: 0 10px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 16px; background: rgb(255 255 255 / 0.12); color: #fff; font-size: 0.9375rem; font-weight: 600; white-space: nowrap; }
+
+/* El hueco de arriba empuja el ticket hacia la caja, como si saliera de ella. */
+.sale { margin: auto 0 -6px; filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.25)); transition: transform 380ms cubic-bezier(0.5, 0, 0.9, 0.4), opacity 380ms; }
+.vuela { transform: translateY(-130%) rotate(-3deg); opacity: 0; }
+.sale > div { padding-top: 18px; padding-bottom: 16px; }
+/* Tantas líneas como quepan sin empujar el botón rojo fuera de la pantalla: dos en un teléfono corto, cuatro en uno largo. */
+.lineas { max-height: clamp(88px, 100dvh - 724px, 176px); margin: 0; padding: 0; overflow: hidden auto; list-style: none; }
+.lineas li { min-height: 44px; display: flex; align-items: center; gap: 8px; animation: imprime 220ms ease-out; }
+@keyframes imprime { from { transform: translateY(14px); opacity: 0; } }
+.lineas u { width: 14px; height: 14px; flex: none; border-radius: 4px; box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.14); }
+.lineas button { width: 44px; height: 44px; flex: none; padding: 0; display: grid; place-items: center; border: 0; background: none; color: var(--tenue); }
+.que { display: flex; align-items: center; gap: 8px; }
+.que > input { flex: 1; min-width: 0; height: 44px; padding: 0; border: 0; border-bottom: 1.5px solid var(--linea); background: none; color: inherit; font: inherit; font-size: 1rem; outline: 0; }
+.que > input:focus { border-color: var(--acento); }
+.que > input::placeholder { color: var(--tenue); opacity: 1; }
+.que label { position: relative; flex: none; height: 44px; padding: 0 12px; display: grid; place-items: center; border-radius: 12px; background: var(--superficie); font-size: 0.9375rem; }
+.que label:focus-within { outline: 3px solid var(--acento); outline-offset: 2px; }
+.que label input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.total { margin-top: 10px; padding-top: 10px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border-top: 2px dashed #b5b5b5; }
+.total b { font-size: 1.625rem; letter-spacing: -0.03em; overflow-wrap: anywhere; text-align: right; }
+
+/* La caja: pantalla, teclas de color, números y el botón rojo. */
+.caja { position: relative; padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; border-radius: 30px 30px 0 0; background: var(--suelo); color: var(--tinta); }
+.pantalla { padding: 6px 18px 8px 6px; border-radius: 18px; background: var(--visor); color: var(--luz); font-family: var(--cifras); }
+.pantalla > div { min-height: 48px; display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.pantalla button { min-height: 48px; margin-right: auto; padding: 0 14px; display: flex; align-items: center; gap: 8px; border: 0; border-radius: 13px; background: rgb(141 245 189 / 0.16); color: var(--luz); font-size: 0.9375rem; }
+.pantalla output { padding: 0; background: none; font-size: 2.125rem; line-height: 1.3; }
+.pantalla output:global(.largo) { font-size: 1.5rem; }
+.pantalla p { min-height: 20px; padding-left: 12px; color: #a9cfbc; font-size: 0.8125rem; line-height: 1.4; text-align: right; }
+.pantalla .fallo { color: #ffb0a6; }
+.anotar { width: 100%; min-height: 58px; border-radius: 20px; font-size: 1.125rem; }
+/* Mientras pones nombre a una categoría sobra el teclado de números: sale el del teléfono. */
+.caja :global(.nueva) { margin-top: 0; }
+.caja :global(.nueva) ~ :global(.teclado), .caja :global(.nueva) ~ .anotar { display: none; }
+@media (max-height: 740px) { .caja { gap: 8px; padding-top: 10px; } .anotar { min-height: 52px; } }
+@media (max-width: 350px) { .lineas li { gap: 6px; font-size: 0.875rem; } .lineas button { width: 36px; margin-right: 0; } }

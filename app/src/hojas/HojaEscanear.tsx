@@ -6,7 +6,7 @@ import { recibirFactura } from '../datos/facturas'
 import type { FacturaRecibida } from '../dominio/factura'
 import { leerFactura, Lector } from '../dominio/qr'
 import { useApp } from '../estado/contexto'
-import { leerFoto } from '../nativo/lector'
+import { escanearPapel, leerFoto } from '../nativo/lector'
 import { esNativa } from '../nativo/nativo'
 
 type Detector = (video: HTMLVideoElement) => Promise<string | undefined>
@@ -42,23 +42,27 @@ export function HojaEscanear() {
   useEffect(() => { abierta.current = true; return () => { abierta.current = false } }, [])
   if (codigos) return <HojaCodigos />
 
-  const elegir = async (e: ChangeEvent<HTMLInputElement>) => {
-    const foto = e.target.files?.[0]
-    e.target.value = '' // permite elegir otra vez la misma
-    if (!foto) return
+  const leer = async (pedir: () => Promise<Blob[]>) => {
     setError('')
     setLeyendo(true)
     try {
-      const recibo = await leerFoto(foto, hoy)
-      if (abierta.current) abrir({ tipo: 'recibo', recibo, foto })
+      const paginas = await pedir()
+      if (!paginas.length) return setLeyendo(false)
+      const recibo = await leerFoto(paginas, hoy)
+      if (abierta.current) abrir({ tipo: 'recibo', recibo, foto: paginas[0]! })
     } catch (x) {
       setLeyendo(false)
       setError(x instanceof Error && x.message ? x.message : 'No se pudo leer la foto.')
     }
   }
+  const elegir = (e: ChangeEvent<HTMLInputElement>) => {
+    const foto = e.target.files?.[0]
+    e.target.value = '' // permite elegir otra vez la misma
+    if (foto) void leer(async () => [foto])
+  }
   const boton = (texto: string, clase: string, camara: boolean) => (
     <label className={`${clase} boton-archivo`} aria-disabled={leyendo}>
-      {texto}<input type="file" accept="image/*" {...(camara && { capture: 'environment' as const })} disabled={leyendo} onChange={(e) => void elegir(e)} />
+      {texto}<input type="file" accept="image/*" {...(camara && { capture: 'environment' as const })} disabled={leyendo} onChange={elegir} />
     </label>
   )
   return (
@@ -66,12 +70,15 @@ export function HojaEscanear() {
       <div className="formulario">
         <div style={{ textAlign: 'center' }}>
           <span style={{ display: 'inline-flex', marginBottom: 8 }}><Insignia icono="factura" color={ROSA} /></span>
-          <p role="status"><b>{leyendo ? 'Leyendo la factura…' : 'Toma una foto y se llena sola'}</b></p>
-          <p className="tenue">Estira la factura, busca buena luz y que se vea completa. La foto no sale de tu teléfono ni se guarda en la app.</p>
+          <p role="status"><b>{leyendo ? 'Leyendo la factura…' : 'Escanéala y se llena sola'}</b></p>
+          <p className="tenue">Ponla sobre una mesa de otro color, con buena luz. El escáner la recorta y la endereza. Si es muy larga, agrega otra página sin repetir productos. Todo se lee en tu teléfono.</p>
         </div>
         {error && <p className="error" role="alert">{error}</p>}
-        {boton('Tomar foto', 'boton-primario', true)}
-        {boton('Elegir una foto', 'boton-suave', false)}
+        <button type="button" className="boton-primario" disabled={leyendo} onClick={() => void leer(escanearPapel)}>Escanear</button>
+        <div className="fila-botones">
+          {boton('Tomar foto', 'boton-suave', true)}
+          {boton('Elegir una foto', 'boton-suave', false)}
+        </div>
         <button type="button" className="boton-texto" disabled={leyendo} onClick={() => setCodigos(true)}>Usar un código de la PC</button>
       </div>
     </Hoja>

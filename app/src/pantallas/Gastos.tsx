@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ElegirMes, Pantalla, TramoRutas } from '../componentes/Cabecera'
-import { colorCategoria, disco } from '../componentes/colores'
+import { colorCategoria, disco, VERDE } from '../componentes/colores'
 import { Chips, Desplegable, Insignia, Progreso } from '../componentes/Controles'
 import { FilaMovimiento } from '../componentes/FilaMovimiento'
 import { Anillo, type ParteColor } from '../componentes/Graficos'
@@ -42,18 +42,16 @@ export function Gastos() {
   const falta = actual ? porPagar(pagosDelMes(pagos, movimientos, mes)) : 0
 
   return (
-    <Pantalla titulo="Mis gastos">
-      <ElegirMes />
-      <TramoRutas rutas={VISTAS} />
+    <Pantalla titulo="Mis gastos" portada={<><ElegirMes /><TramoRutas rutas={VISTAS} /></>}>
       {!sel ? <Vacio icono="gasto" titulo="No hay gastos" texto={`Todavía no hay gastos en ${nombreMes(mesVisto)}. Toca + para registrar uno.`} /> : (
-        <>
+        <div className="visor">
           <Anillo partes={partes} elegida={sel.nombre} alElegir={setElegida}>
             <Insignia icono={iconoCategoria(sel.nombre)} color={sel.color} />
             <b style={{ marginTop: 8, fontSize: '1.25rem', lineHeight: 1.2 }}>{nombreCategoria(sel.nombre)}</b>
             <span className="tenue" style={{ fontSize: '0.875rem' }}>{porcentaje(sel.monto, total)}% de tus gastos</span>
           </Anillo>
-          <p className="titular" style={{ textAlign: 'center', fontSize: '1.5rem' }}>{frase?.texto ?? `Lo que más pesa es ${nombreCategoria(partes[0]!.nombre)}`}</p>
-        </>
+          <p className="titular" style={{ marginTop: 14, textAlign: 'center' }}>{frase?.texto ?? `Lo que más pesa es ${nombreCategoria(partes[0]!.nombre)}`}</p>
+        </div>
       )}
       <div>
         {categorias.map((c) => {
@@ -79,7 +77,7 @@ export function Gastos() {
         })}
       </div>
       {total > 0 && (
-        <section>
+        <section className="tarjeta">
           <h2>Cómo pagaste</h2>
           {[...METODOS, undefined].map((k) => ({ k, monto: sumar(gastos.filter((m) => m.metodo === k)) })).filter((x) => x.monto > 0).map(({ k, monto }) => (
             <div key={k ?? '-'} style={{ paddingTop: 14 }}>
@@ -90,7 +88,8 @@ export function Gastos() {
         </section>
       )}
       <div>
-        <Desplegable inicio={<span className="insignia" style={disco('var(--acento)')}><Icono nombre="detalles" /></span>} titulo="Balance del mes" texto="De dónde vino y a dónde fue" abierto={abierta === BALANCE} alTocar={() => alternar(BALANCE)}>
+        <Desplegable inicio={<span className="insignia" style={disco(VERDE)}><Icono nombre="detalles" /></span>} titulo="Balance del mes" texto="De dónde vino y a dónde fue" abierto={abierta === BALANCE} alTocar={() => alternar(BALANCE)}>
+          <div className="ticket">
           <div className="dato"><span>Saldo al empezar</span><span>{$(r.saldoInicial)}</span></div>
           <div className="dato"><span>Ingresos recibidos</span><span>+{$(r.ingresos)}</span></div>
           <div className="dato"><span>Gastos</span><span>−{$(r.gastos)}</span></div>
@@ -98,6 +97,7 @@ export function Gastos() {
           {r.deudas !== 0 && <div className="dato"><span>Préstamos y abonos</span><span>{r.deudas < 0 ? '−' : '+'}{$(Math.abs(r.deudas))}</span></div>}
           <div className="dato total"><span>{actual ? 'Dinero disponible' : 'Saldo al terminar'}</span><span>{$(r.saldoFinal)}</span></div>
           {falta > 0 && <><div className="dato"><span>Gastos fijos que faltan</span><span>−{$(falta)}</span></div><div className="dato total"><span>Puedes gastar</span><span>{$(libre)}</span></div></>}
+          </div>
         </Desplegable>
       </div>
     </Pantalla>
@@ -120,16 +120,14 @@ export function Lista() {
   for (const m of vistos) dias.set(m.fecha, [...(dias.get(m.fecha) ?? []), m])
 
   return (
-    <Pantalla titulo="Mis gastos">
-      <ElegirMes />
-      <TramoRutas rutas={VISTAS} />
+    <Pantalla titulo="Mis gastos" portada={<><ElegirMes /><TramoRutas rutas={VISTAS} /></>}>
       {delMes.length === 0 ? <Vacio icono="detalles" titulo="No hay movimientos" texto="Toca + para registrar un gasto, un ingreso o un ahorro." /> : (
         <>
           {filtros.length > 2 && <Chips nombre="Filtro" deslizable opciones={filtros} activos={[activo]} texto={nombreCategoria} alElegir={setFiltro} />}
           {activo !== TODO && <p className="tenue">{activo === INGRESOS ? 'Recibiste' : 'Gastaste'} <b data-cifra style={{ color: 'var(--tinta)' }}>{$(sumar(vistos))}</b></p>}
           {[...dias].map(([f, ms]) => (
-            <section key={f}>
-              <h2 className="tenue">{cuandoFue(f, hoy)}</h2>
+            <section key={f} className="ticket">
+              <h2>{cuandoFue(f, hoy)}</h2>
               <ul className="lista">{ms.map((m) => <FilaMovimiento key={m.id} m={m} agrupada />)}</ul>
             </section>
           ))}

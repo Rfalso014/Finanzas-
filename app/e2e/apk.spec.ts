@@ -22,7 +22,7 @@ async function comoApk(p: Page, version: { hayNueva: boolean } | null) {
         PluginHeaders: [
           metodos('Actualizaciones', ['revisar', 'actualizar', 'descargar', 'avisosPermitidos', 'abrirAjustesDeAvisos', 'removeListener'], ['addListener']),
           metodos('App', ['getInfo', 'minimizeApp', 'removeListener'], ['addListener']),
-          metodos('Lector', ['leer']),
+          metodos('Lector', ['leer', 'escanear']),
           metodos('Recordatorios', ['programar']),
           metodos('SystemBars', ['setStyle']),
           metodos('NativeBiometric', ['isAvailable', 'verifyIdentity']),
@@ -32,6 +32,7 @@ async function comoApk(p: Page, version: { hayNueva: boolean } | null) {
           if (metodo === 'setStyle') { const { bar, style } = datos as { bar: string; style: string }; Object.assign(window, { [`barra${bar}`]: style }) }
           llamadas.push(`${plugin}.${metodo}`)
           if (metodo === 'actualizar') return new Promise((_, no) => Object.assign(window, { fallar: (m: string) => no(new Error(m)) }))
+          if (metodo === 'escanear') { const e = (window as unknown as { escaneado: string[] | null }).escaneado; if (!e) throw new Error('El escáner no está listo en este teléfono. Usa «Tomar foto».'); return { paginas: e } }
           if (metodo === 'leer') {
             Object.assign(window, { imagen: (datos as { imagen: string }).imagen })
             return { lineas: (window as unknown as { lineas: unknown[] }).lineas }
@@ -123,14 +124,14 @@ test('APK: programa los avisos de gastos fijos y los quita al pagar', async ({ p
   await expect.poll(async () => (await avisos()).length).toBe(0)
 })
 
-test('APK: la hora se lee sobre el verde de Inicio y sobre el fondo claro', async ({ page: p }) => {
+test('APK: la hora se lee sobre el verde en todas las pantallas', async ({ page: p }) => {
   await comoApk(p, { hayNueva: false })
   await p.emulateMedia({ colorScheme: 'light' })
   const hora = () => p.evaluate(() => (window as unknown as { barraStatusBar: string }).barraStatusBar)
   await p.goto('/')
   await expect.poll(hora).toBe('DARK') // letras blancas
   await p.getByRole('link', { name: 'Gastos' }).click()
-  await expect.poll(hora).toBe('LIGHT') // letras negras
+  await expect.poll(hora).toBe('DARK') // la cabecera es verde en todas las pantallas
   await p.getByRole('button', { name: 'Cambiar a modo oscuro' }).click()
   await expect.poll(hora).toBe('DARK')
 })
@@ -152,6 +153,15 @@ test('APK: la foto de una factura se convierte en un gasto, después de revisarl
 
   await p.getByRole('button', { name: /^Escanear/ }).click()
   await foto('inicio')
+  // El escáner de documentos: si no está listo lo dice; si lo cierras, no pasa nada
+  const escaneado = (paginas: string[] | null) => p.evaluate((x) => { Object.assign(window, { escaneado: x }) }, paginas)
+  const escaner = p.getByRole('dialog').getByRole('button', { name: 'Escanear', exact: true })
+  await escaner.click()
+  await expect(p.getByRole('alert')).toContainText('Usa «Tomar foto»')
+  await escaneado([])
+  await escaner.click()
+  await expect(p.getByRole('alert')).toHaveCount(0)
+  await expect(escaner).toBeEnabled()
   const camara = p.getByLabel('Tomar foto')
   await expect(camara).toHaveAttribute('capture', 'environment')
   await lee([])
@@ -212,15 +222,19 @@ test('APK: la foto de una factura se convierte en un gasto, después de revisarl
   await expect(hoja.getByLabel('Total')).toHaveValue('1116')
 
   // Sin total: lo pide en vez de inventarlo
-  await boton('Tomar otra foto').click()
+  await boton('Escanear otra vez').click()
   await lee(LEIDAS['gasolina-girada']!)
-  await camara.setInputFiles(await imagen('hola'))
+  await escaneado([(await imagen('hola')).buffer.toString('base64')])
+  await escaner.click()
   await expect(p.getByText('No encontré el total: escríbelo.')).toBeVisible()
   await expect(boton('Registrar gasto')).toBeDisabled()
   await foto('sin-total')
+  await p.getByText('¿Salió mal? Ver lo que leyó').click()
+  await expect(hoja.locator('pre')).toContainText(/texaco/i)
+  await foto('leido')
 
   // Factura electrónica: el total sale del QR, no del texto
-  await boton('Tomar otra foto').click()
+  await boton('Escanear otra vez').click()
   await camara.setInputFiles(await imagen('https://fc.dgii.gov.do/eCF/ConsultaTimbreFC?RncEmisor=101000222&ENCF=E320000000009&MontoTotal=1500.67&CodigoSeguridad=abc123'))
   await expect(hoja.getByLabel('Total')).toHaveValue('1500.67')
   await expect(p.getByText('No encontré el total')).toHaveCount(0)

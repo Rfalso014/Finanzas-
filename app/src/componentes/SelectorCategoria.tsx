@@ -2,19 +2,18 @@ import { useState } from 'react'
 import { LARGO_CATEGORIA, nombrarCategoria } from '../dominio/categorias'
 import { nombreCategoria } from '../dominio/tipos'
 import { useApp } from '../estado/contexto'
-import { AZUL, colorCategoria, GRIS, MORADO, ROSA, VERDE } from './colores'
-import { Insignia } from './Controles'
-import { iconoCategoria, type NombreIcono } from './Icono'
+import { AZUL, colorCategoria, disco, GRIS, MORADO, ROSA, VERDE } from './colores'
+import { Icono, iconoCategoria, type NombreIcono } from './Icono'
 
 export interface Destino { clave: string; texto: string; icono: NombreIcono; color: string; accion?: () => void }
 
-/** Cuadrícula de iconos con su nombre: categorías, orígenes o metas. */
-export function Destinos({ nombre, opciones, elegido, alElegir, espera = false }: { nombre: string; opciones: Destino[]; elegido?: string; alElegir: (clave: string) => void; espera?: boolean }) {
+/** Teclas de color con icono y nombre: categorías, orígenes o metas. */
+export function Destinos({ nombre, opciones, elegido, alElegir }: { nombre: string; opciones: Destino[]; elegido?: string; alElegir: (clave: string) => void }) {
   return (
-    <div role="group" aria-label={nombre} className={`destinos ${espera ? 'espera' : ''} ${opciones.length < 9 ? 'cuatro' : ''}`}>
+    <div role="group" aria-label={nombre} className={`destinos ${opciones.length < 9 ? 'cuatro' : ''}`}>
       {opciones.map((o) => (
-        <button key={o.clave} type="button" aria-pressed={elegido === undefined ? undefined : elegido === o.clave} onClick={() => (o.accion ? o.accion() : alElegir(o.clave))}>
-          <Insignia icono={o.icono} color={o.color} />{o.texto}
+        <button key={o.clave} type="button" style={disco(o.color)} aria-pressed={elegido === undefined ? undefined : elegido === o.clave} onClick={() => (o.accion ? o.accion() : alElegir(o.clave))}>
+          <Icono nombre={o.icono} tamano={22} />{o.texto}
         </button>
       ))}
     </div>
@@ -26,7 +25,7 @@ const INGRESO: Record<string, [NombreIcono, string]> = { Salario: ['ingreso', VE
 interface Props {
   valor?: string
   alElegir: (c: string) => void
-  /** Todavía falta el monto: se ve atenuado y "Otros" no pregunta el nombre. */
+  /** Todavía falta el monto: "Otros" no pregunta el nombre. */
   espera?: boolean
   clase?: 'gasto' | 'ingreso'
   /** Opciones que van delante, como "Todos los gastos" en los límites. */
@@ -52,7 +51,7 @@ export function SelectorCategoria({ valor, alElegir, espera, clase = 'gasto', an
   const usar = () => { const c = nombrarCategoria(nueva ?? '', existentes); setNueva(null); alElegir(c) }
   return (
     <>
-      <Destinos nombre={clase === 'gasto' ? 'Categoría' : 'De dónde viene'} opciones={[...antes, ...opciones]} elegido={nueva !== null ? 'Otros' : valor} alElegir={elegir} espera={espera} />
+      <Destinos nombre={clase === 'gasto' ? 'Categoría' : 'De dónde viene'} opciones={[...antes, ...opciones]} elegido={nueva !== null ? 'Otros' : valor} alElegir={elegir} />
       {nueva !== null && (
         <div className="nueva" ref={(e) => e?.scrollIntoView({ block: 'nearest' })}>
           <label className="campo"><span>¿Cómo se llama?</span>

@@ -1,17 +1,20 @@
-.dial { position: relative; display: block; width: 250px; height: 250px; margin: 4px auto 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: #d8f3e5; text-align: center; }
-.dial svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
-.dial circle:last-child { transition: stroke-dasharray 800ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-.dial > span { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.dial strong { color: #fff; line-height: 1.2; letter-spacing: -0.03em; white-space: nowrap; }
-.dial i { display: flex; gap: 6px; margin-top: 12px; }
-.dial u { width: 8px; height: 8px; border-radius: 4px; background: #ffffff70; transition: width 250ms; }
-.dial .aqui { width: 22px; background: #b9f5d4; }
+/* La pantalla de la caja: lo que puedes gastar. */
+.dial { width: 100%; border: 0; display: block; text-align: left; }
+.arriba { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; }
+.luces { display: flex; gap: 4px; font: 500 0.8125rem/1 var(--cifras); color: var(--tenue); }
+.luces u { padding: 6px 8px; border-radius: 8px; text-decoration: none; }
+.luces .aqui { background: rgb(141 245 189 / 0.18); color: var(--luz); }
+.dial strong { display: block; margin: 10px 0 14px; color: var(--luz); line-height: 1.2; text-align: right; white-space: nowrap; }
+/* Lucecitas que se apagan según se va el dinero del mes. */
+.barra { display: block; height: 10px; background: var(--linea); mask: repeating-linear-gradient(90deg, #000 0 calc((100% - 114px) / 20), #0000 0 calc((100% - 114px) / 20 + 6px)); }
+.barra i { display: block; height: 100%; background: var(--luz); transition: width 800ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 
-.busca { width: 100%; height: 56px; padding: 0 18px; display: flex; align-items: center; gap: 12px; border: 0; border-radius: 28px; background: #fff; color: #4c5d55; text-align: left; }
+.busca { width: 100%; height: 54px; padding: 0 16px 3px; display: flex; align-items: center; gap: 12px; border: 0; border-radius: 18px; background: var(--superficie); box-shadow: var(--relieve); color: var(--tenue); text-align: left; }
 
-.semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); height: 134px; }
+.semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); height: 126px; }
 .semana button { min-width: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 7px; border: 0; background: none; color: var(--tenue); font-size: 0.875rem; }
-.semana i { width: 28px; max-width: 80%; border-radius: 12px; background: var(--suave); transition: background 200ms; }
-.semana [aria-pressed='true'] { color: var(--tinta); font-weight: 600; }
+.semana i { width: 26px; max-width: 80%; border-radius: 6px; background: var(--suave); transition: background 200ms; }
+.semana [aria-pressed='true'] { color: var(--tinta); font-weight: 700; }
 .semana [aria-pressed='true'] i { background: var(--acento); }
-.linea { padding: 12px 16px; border-radius: 18px; background: var(--superficie); text-align: center; overflow-wrap: anywhere; }
+.linea { margin-top: 14px; padding-top: 12px; border-top: 2px dashed var(--linea); text-align: center; overflow-wrap: anywhere; }
+.linea b { color: var(--luz); font-family: var(--cifras); font-weight: 500; }

@@ -36,12 +36,15 @@ async function abrirEscaner(p: Page) {
   await boton(p, 'Agregar').click()
   await boton(p, 'Escanear factura').click()
 }
+/** El botón rojo de la caja: guarda el ticket. */
+const anotar = (p: Page) => p.getByRole('dialog').getByRole('button', { name: /^Anotar/ }).click()
 async function gasto(p: Page, monto: string, nombre: string, categoria = 'Comida') {
   await boton(p, 'Agregar').click()
   const d = p.getByRole('dialog')
   await teclear(p, monto)
   await d.getByLabel('Nombre').fill(nombre)
-  await elegir(p, categoria) // tocar la categoría guarda
+  await elegir(p, categoria) // la tecla de color imprime una línea en el ticket
+  await anotar(p)
   await expect(d).toBeHidden()
 }
 /** Ni desplazamiento lateral ni botones que se salgan o sean difíciles de tocar. */
@@ -260,13 +263,14 @@ test('gastos fijos, deudas y ¿me alcanza? cambian lo que puedes gastar', async 
   await boton(p, 'Comprarlo').click()
   await expect(p.getByRole('dialog').locator('[data-monto]')).toHaveText('RD$250')
   await expect(p.getByRole('dialog').getByRole('button', { name: 'Transferencia' })).toHaveCount(0)
-  await elegir(p, 'Tarjeta')
+  await elegir(p, 'Pagaste con Efectivo. Toca para cambiar')
   await elegir(p, 'Comida')
+  await anotar(p)
   await expect(p.locator('.mensaje')).toContainText('RD$250 en Comida')
   await p.goto('/')
   await expect(disponible(p)).toHaveText('RD$6,825')
   await boton(p, 'Agregar').click()
-  await expect(p.getByRole('dialog').getByRole('button', { name: 'Tarjeta' })).toHaveAttribute('aria-pressed', 'true') // recuerda el último método
+  await expect(p.getByRole('dialog').getByRole('button', { name: /^Pagaste con Tarjeta/ })).toBeVisible() // recuerda el último método
   expect(errores).toEqual([])
 })
 
@@ -287,11 +291,13 @@ test('ahorrar respeta lo disponible y celebra la meta cumplida', async ({ page: 
   await expect(p.getByRole('alert')).toContainText('Solo tienes RD$900 disponibles') // no guarda de más
   await boton(p, 'Borrar').click()
   await elegir(p, 'Zapatos')
+  await anotar(p)
   await expect(p.locator('.mensaje')).toContainText('Guardaste RD$95 en Zapatos')
   await boton(p, 'Agregar').click()
   await elegir(p, 'Ingreso')
   await teclear(p, '500')
   await elegir(p, 'Sueldo')
+  await anotar(p)
   await irA(p, 'Ahorros')
   await boton(p, 'Guardar en Zapatos').click()
   await p.keyboard.type('999') // un teclado físico también sirve
@@ -323,6 +329,62 @@ test('ahorrar respeta lo disponible y celebra la meta cumplida', async ({ page: 
   expect(errores).toEqual([])
 })
 
+test('un ticket con varias cosas se anota y se deshace entero', async ({ page: p }) => {
+  const errores = vigilar(p)
+  await saldo(p, '5000')
+  await boton(p, 'Agregar').click()
+  const d = p.getByRole('dialog')
+  const ticket = d.getByRole('list', { name: 'Ticket' })
+  await anotar(p)
+  await expect(p.getByRole('alert')).toHaveText('Primero escribe el monto')
+  await d.getByLabel('Nombre').fill('Café')
+  await teclear(p, '75')
+  await anotar(p)
+  await expect(p.getByRole('alert')).toHaveText('Falta tocar en qué fue')
+  await elegir(p, 'Comida')
+  await expect(d.getByLabel('Nombre')).toHaveValue('')
+  for (const [monto, donde] of [['200', 'Transporte'], ['1200', 'Servicios'], ['60.5', 'Salud']] as const) { await teclear(p, monto); await elegir(p, donde) }
+  await expect(ticket.getByRole('listitem')).toHaveCount(4)
+  await foto(p, 'ticket')
+  await boton(p, 'Quitar Salud').click()
+  await expect(boton(p, 'Más opciones')).toHaveCount(0)
+  await elegir(p, 'Ahorro') // no se pierde lo impreso
+  await expect(p.getByRole('alert')).toHaveText('Primero anota o borra este ticket')
+  await expect(ticket.getByRole('listitem')).toHaveText([/Café.*75/, /Transporte.*200/, /Servicios.*1,200/])
+  await p.setViewportSize({ width: 320, height: 640 }); await revisarAncho(p, 'ticket'); await foto(p, 'ticket-320'); await p.setViewportSize({ width: 375, height: 812 })
+  await teclear(p, '9')
+  await anotar(p)
+  await expect(p.getByRole('alert')).toHaveText('Falta tocar en qué fueron los RD$9')
+  await boton(p, 'Borrar').click()
+  await boton(p, 'Anotar RD$1,475').click()
+  await expect(p.locator('.mensaje')).toContainText('3 gastos anotados: RD$1,475')
+  await expect(disponible(p)).toHaveText('RD$3,525')
+  await expect(boton(p, /^Café/)).toBeVisible()
+  await boton(p, 'Deshacer').click()
+  await expect(disponible(p)).toHaveText('RD$5,000')
+  // Un ahorro repartido no puede pasar de lo que tienes, contando lo ya impreso
+  for (const meta of ['Viaje', 'Emergencia']) {
+    await p.goto('/ahorros')
+    await boton(p, 'Crear una meta').click()
+    await d.getByLabel('Nombre de la meta').fill(meta)
+    await d.getByPlaceholder('0').fill('9000')
+    await boton(p, 'Crear meta').click()
+    await expect(d).toBeHidden()
+  }
+  await boton(p, 'Agregar').click()
+  await teclear(p, '3000'); await elegir(p, 'Viaje')
+  await teclear(p, '2500'); await elegir(p, 'Emergencia')
+  await expect(p.getByRole('alert')).toHaveText('Solo tienes RD$2,000 disponibles')
+  await boton(p, 'Borrar').click()
+  await elegir(p, 'Emergencia')
+  await foto(p, 'ticket-ahorro')
+  await anotar(p)
+  await expect(p.locator('.mensaje')).toContainText('Guardaste RD$3,250')
+  await p.goto('/')
+  await expect(disponible(p)).toHaveText('RD$1,750')
+  expect(errores).toEqual([])
+})
+
 test('«Otros» permite inventar una categoría, que aparece en límites, buscador y gastos fijos', async ({ page: p }) => {
   const errores = vigilar(p)
   await saldo(p, '9000')
@@ -334,6 +396,7 @@ test('«Otros» permite inventar una categoría, que aparece en límites, buscad
   await d.getByLabel('¿Cómo se llama?').fill('mascota')
   await foto(p, 'otros-nombre')
   await boton(p, 'Usar nombre').click()
+  await anotar(p)
   await expect(p.locator('.mensaje')).toContainText('RD$300 en Mascota')
   // La segunda vez ya es una categoría más, y el mismo nombre no la duplica
   await boton(p, 'Agregar').click()
@@ -342,12 +405,14 @@ test('«Otros» permite inventar una categoría, que aparece en límites, buscad
   await elegir(p, 'Otros')
   await d.getByLabel('¿Cómo se llama?').fill('MASCOTA')
   await p.keyboard.press('Enter')
+  await anotar(p)
   await expect(p.locator('.mensaje')).toContainText('RD$200 en Mascota')
   // Sin nombre sigue siendo Otros
   await boton(p, 'Agregar').click()
   await teclear(p, '50')
   await elegir(p, 'Otros')
   await boton(p, 'Sin nombre').click()
+  await anotar(p)
   await expect(p.locator('.mensaje')).toContainText('RD$50 en Otros')
   // Límites la muestra aunque no tenga límite
   await p.goto('/limites')
@@ -371,18 +436,7 @@ test('«Otros» permite inventar una categoría, que aparece en límites, buscad
   await p.goto('/buscar')
   await p.getByRole('searchbox').fill('mascota')
   await expect(p.locator('.respuesta')).toContainText('En Mascota gastaste este mesRD$500')
-  // Un gasto fijo desde el botón +, con el monto y el nombre ya puestos
   await p.goto('/')
-  await boton(p, 'Agregar').click()
-  await teclear(p, '1200')
-  await d.getByLabel('Nombre').fill('Gym')
-  await boton(p, 'Es un gasto fijo').click()
-  await expect(d.getByPlaceholder('0')).toHaveValue('1200')
-  await expect(d.getByLabel('Nombre del gasto')).toHaveValue('Gym')
-  await elegir(p, 'Gimnasio')
-  await d.getByLabel('Día del mes').fill('31')
-  await boton(p, 'Crear gasto fijo').click()
-  await expect(boton(p, /^Gastos fijos/)).toBeVisible()
   // Ingreso con nombre propio y deuda desde el mismo botón
   await boton(p, 'Agregar').click()
   await elegir(p, 'Ingreso')
@@ -390,6 +444,7 @@ test('«Otros» permite inventar una categoría, que aparece en límites, buscad
   await elegir(p, 'Otros')
   await d.getByLabel('¿Cómo se llama?').fill('Propinas')
   await boton(p, 'Usar nombre').click()
+  await anotar(p)
   await boton(p, 'Agregar').click()
   await elegir(p, 'Ingreso')
   await expect(d.getByRole('button', { name: 'Propinas' })).toBeVisible()
@@ -495,15 +550,16 @@ for (const tema of ['claro', 'oscuro']) {
   })
 }
 
-test('tocar la categoría guarda, el buscador responde y el tema cambia', async ({ page: p }) => {
+test('la caja anota, el buscador responde y el tema cambia', async ({ page: p }) => {
   const errores = vigilar(p)
   await conDatos(p)
   await boton(p, 'Agregar').click()
   await elegir(p, 'Comida')
   await expect(p.getByRole('alert')).toHaveText('Primero escribe el monto') // sin monto no se guarda nada
   await teclear(p, '125.5')
-  await elegir(p, 'Efectivo')
+  await expect(boton(p, 'Pagaste con Efectivo. Toca para cambiar')).toBeVisible()
   await elegir(p, 'Tecnología')
+  await anotar(p)
   await expect(p.locator('.mensaje')).toContainText('RD$125.50 en Tecnología')
 
   // Corregir la categoría desde el detalle

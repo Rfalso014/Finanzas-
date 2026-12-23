@@ -46,7 +46,7 @@ export function Anillo({ partes, elegida, alElegir, children }: { partes: ParteC
           const largo = (p.monto / total) * vuelta
           const giro = ((recorrido + Math.min(hueco, largo) / 2) / vuelta) * 360 - 90
           recorrido += largo
-          return <circle key={p.nombre} cx="100" cy="100" r="82" stroke={p.color} strokeLinecap="round" strokeWidth={p.nombre === elegida ? 25 : 18} opacity={p.nombre === elegida ? 1 : 0.55} strokeDasharray={`${Math.max(0.1, largo - hueco)} ${vuelta}`} transform={`rotate(${giro} 100 100)`} style={{ cursor: 'pointer', transition: 'stroke-width 200ms, opacity 200ms' }} onClick={() => alElegir(p.nombre)} />
+          return <circle key={p.nombre} cx="100" cy="100" r="82" stroke={p.color} strokeLinecap="round" strokeWidth={p.nombre === elegida ? 25 : 18} strokeDasharray={`${Math.max(0.1, largo - hueco)} ${vuelta}`} transform={`rotate(${giro} 100 100)`} style={{ cursor: 'pointer', transition: 'stroke-width 200ms' }} onClick={() => alElegir(p.nombre)} />
         })}
       </svg>
       <div style={{ position: 'absolute', inset: '17%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', pointerEvents: 'none' }}>{children}</div>
@@ -67,7 +67,7 @@ export function Barras({ barras, activa, alElegir, alto = 128 }: { barras: Barra
         return (
           <button key={b.clave} type="button" aria-pressed={marcada} aria-label={`${b.completo}: ${$(b.monto)}`} onClick={() => alElegir(b.clave)} style={{ padding: 0, border: 0, background: 'none' }}>
             <span style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', height: alto + 8 }}>
-              <span style={{ width: 28, height: b.monto ? Math.max(4, Math.round((b.monto / mayor) * alto)) : 0, maxWidth: '70%', borderRadius: 12, background: marcada ? 'var(--acento)' : 'var(--suave)' }} />
+              <span style={{ width: 28, height: b.monto ? Math.max(4, Math.round((b.monto / mayor) * alto)) : 0, maxWidth: '70%', borderRadius: 6, background: marcada ? 'var(--acento)' : 'var(--suave)' }} />
             </span>
             <span style={{ display: 'grid', placeItems: 'center', minHeight: 36, fontSize: '0.875rem', fontWeight: marcada ? 600 : 400 }}>{b.texto}</span>
           </button>

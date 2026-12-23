@@ -25,6 +25,8 @@ export interface Recibo {
   /** Impuestos, propina y descuento escritos en la factura. Explican por qué los productos no suman el total. */
   impuestos: Centavos
   descuento: Centavos
+  /** El texto tal como salió de la foto, para revisar por qué algo quedó mal. */
+  leido: string[]
 }
 
 const simple = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[–—]/g, '-')
@@ -54,6 +56,14 @@ export function enFilas(lineas: LineaLeida[]): Fila[] {
   }
   return filas.map((f) => ({ texto: f.sort((a, b) => a.x - b.x).map((t) => t.texto).join('  '), alto: Math.max(...f.map((t) => t.alto)), x: f[0]!.x }))
 }
+
+/** Errores que el lector repite: palabras pegadas ("TOTALAPAGAR"), "RDS" por "RD$" y "O.05" por "0.05". */
+const PEGADAS: [RegExp, string][] = [
+  [/t[o0]ta[l1i]\s*a\s*pagar/gi, 'TOTAL A PAGAR'], [/forma\s*de\s*pago:?/gi, 'FORMA DE PAGO '], [/iva\s*incluid[o0]/gi, 'IVA INCLUIDO'],
+  [/\b(sub|gran|monto|importe)(t[o0]ta[l1i])(?=$|[\s:\d$])/gi, '$1 $2'], [/\b(t[o0]ta[l1i])(general|neto|itbis|rd\$?)/gi, '$1 $2'], [/\b(t[o0]ta[l1i]|itbis|efectivo|tarjeta)(?=\d)/gi, '$1 '],
+  [/\bRDS(?=\s|\d|$)/g, 'RD$'], [/(?<![\p{L}\d.,])[oO](?=[.,]\d{2}(?!\d))/gu, '0'],
+]
+const despegar = (texto: string) => PEGADAS.reduce((t, [malo, bien]) => t.replace(malo, bien), texto)
 
 /** Letras que el lector confunde con cifras. */
 const CIFRA: Record<string, string> = { o: '0', s: '5', i: '1', l: '1', b: '8' }
@@ -181,7 +191,7 @@ const COLUMNA = /precio|importe?\b|p\.?\s?uni|total|valor|preu|price|amount/
 /** Nunca son productos. Las de la segunda lista sí pueden serlo si traen precio: "Caja de leche 85.00". */
 const NUNCA = /\b(rnc|ncf|e-ncf|cif|nif|fecha|tel|tlf|tfn|telefono|vencimiento|autorizacion|cedula|direccion)\b/
 const SIN_PRECIO_NO = /\b(hora|caja|cajer[oa]|cliente|factura|mesa|taula|orden|order|ticket|vendedor|vendor)\b/
-const GRATIS = /\binvit|\bgratis\b|cortesia|sin cargo/
+const GRATIS = /\bin[vu]it|\bgratis\b|cortesia|sin cargo/
 const DESCUENTO = /descuent|\bdesc\b|\bdcto|\bdto\b|rebaja|ahorr|discount/
 /** Donde se come: todo lo que venden es comida, aunque la palabra parezca otra cosa ("milhojas crema"). */
 const RESTAURANTE = /restaur|pizz|burger|\bbar\b|cafe|panader|reposter|comedor|parrill|taquer|heladeria|marisqu/
@@ -189,7 +199,7 @@ const ultimo = (n: number[]) => n.at(-1) ?? 0
 
 /** Separa la cantidad que va delante: "4 x Cubierto", "2 Paella" o "1,000 Amanida". */
 function separarCantidad(fila: string): { cantidad?: number; resto: string } {
-  const m = /^\s*(\d{1,3})(?:[.,](\d{2,3}))?\s*(?:x|uds?|und?)?\.?\s+(?!(?:gls?|lbs?|kg)\b)(?=\p{L}{3}|\p{L}{1,2}[\s.]+\p{L}{2})/iu.exec(fila)
+  const m = /^\s*(\d{1,3})(?:[.,](\d{2,3}))?\s*(?:x|uds?|und?)?\.?(?:\s+|(?<=[.,]\d{3}))(?!(?:gls?|lbs?|kg)\b)(?=\p{L}{3}|\p{L}{1,2}[\s.]+\p{L}{2})/iu.exec(fila)
   if (!m) return { resto: fila }
   const resto = fila.slice(m[0].length)
   // "25.00 Algo" sin otro monto detrás es un precio, no una cantidad.
@@ -250,7 +260,9 @@ function buscarProductos(filas: Fila[], comercio: string, general: string, total
 
   for (let i = titulos + 1; i < fin; i++) {
     const llana = llanas[i]!
-    const { cantidad, resto } = separarCantidad(filas[i]!.texto)
+    const { cantidad, resto } = separarCantidad(filas[i]!.texto
+      .replace(/(?<![\d:])(\d{1,4}):(\d{2})(?=\s*$|\s+[\d$])/g, /\bhora\b|\d[-/]\d/.test(llana) ? '$&' : '$1.$2') // "24:50" es 24.50; "04:45PM" es una hora
+      .replace(/^\s*(?=\S*[o0]\S?[o0nd])[\doOTIlnD.,]{3,6}\s+(?=\p{L}{2})/u, (c) => (/[a-zA-Z]/.test(c) ? '' : c))) // "1.0no" y "ooo" son cantidades mal leídas
     const montos = montosDe(simple(resto).replace(/\s+/g, ' '))
     if (NUNCA.test(llana) || GRATIS.test(llana) || (!montos.length && SIN_PRECIO_NO.test(llana)) || filas[i]!.texto.trim().toLowerCase() === comercio.toLowerCase()) continue
     if (DESCUENTO.test(llana)) { descuento += ultimo(montosDe(llana.replace(/-/g, ' '))); continue }
@@ -285,12 +297,16 @@ function buscarProductos(filas: Fila[], comercio: string, general: string, total
   const impuestos = subtotal && total && total > subtotal ? total - subtotal : escritos
 
   const metas = [...new Set([subtotal, total ?? 0, total ? total - impuestos + descuento : 0, total ? total + descuento : 0])].filter((n) => n > 0)
-  if (!cuadrar(hallados, metas) && metas.length) {
-    const falta = metas[0]! - hallados.reduce((s, p) => s + p.monto, 0)
+  const ponerMudos = () => [...mudos].reverse().forEach((m) => hallados.splice(m.tras, 0, { nombre: 'No se lee el nombre', monto: m.monto, otros: [] }))
+  const sinNombre = mudos.reduce((s, m) => s + m.monto, 0)
+  const suma = hallados.reduce((s, p) => s + p.monto, 0)
+  if (mudos.length && metas.includes(suma + sinNombre)) ponerMudos() // con ellos cuadra exacto: no hay nada que corregir
+  else if (!cuadrar(hallados, metas) && metas.length) {
+    const falta = metas[0]! - suma
     // Si un solo producto quedó sin precio, es justo lo que falta.
     if (sinPrecio.length === 1 && falta > 0) hallados.splice(sinPrecio[0]!.tras, 0, { nombre: sinPrecio[0]!.nombre, monto: falta, otros: [] })
     // Precios cuyo nombre no se pudo leer: se muestran para que los completes, si caben en el total.
-    else if (mudos.length && mudos.reduce((s, m) => s + m.monto, 0) <= falta) [...mudos].reverse().forEach((m) => hallados.splice(m.tras, 0, { nombre: 'No se lee el nombre', monto: m.monto, otros: [] }))
+    else if (mudos.length && sinNombre <= falta) ponerMudos()
   }
 
   const deComer = RESTAURANTE.test(simple(comercio)) || llanas.some((f) => /\b(mesa|taula|meser[oa]|camarer[oa])\b/.test(f))
@@ -300,6 +316,16 @@ function buscarProductos(filas: Fila[], comercio: string, general: string, total
   })
   return { productos, impuestos, descuento }
 }
+
+/** Qué tan buena fue la lectura. Sirve para elegir entre dos intentos con la misma foto. */
+export function calidad(r: Recibo): number {
+  const suma = r.productos.reduce((s, p) => s + p.monto, 0)
+  const cuadra = !!r.total && suma > 0 && [r.total, r.total - r.impuestos, r.total + r.descuento, r.total - r.impuestos + r.descuento].some((n) => Math.abs(n - suma) <= 100)
+  const sinLeer = r.productos.filter((p) => p.nombre === 'No se lee el nombre').length
+  return (cuadra ? 100 : 0) + (r.seguro ? 40 : 0) + (r.fecha ? 5 : 0) + Math.min(20, r.productos.length) - sinLeer * 3
+}
+/** Con esto ya no hace falta un segundo intento. */
+export const BUENA = 140
 
 export interface GastoDeRecibo { categoria: string; monto: Centavos; productos?: Producto[] }
 /**
@@ -330,14 +356,14 @@ export function repartir(productos: ProductoLeido[], total: Centavos, descuento:
 }
 
 export function entenderRecibo(lineas: LineaLeida[], hoy: Fecha): Recibo {
-  const filas = enFilas(lineas)
+  const filas = enFilas(lineas.map((l) => ({ ...l, texto: despegar(l.texto) })))
   const textos = filas.map((f) => simple(f.texto))
   const comercio = buscarComercio(filas)
   const { total, seguro } = buscarTotal(textos)
   const categoria = buscarCategoria(comercio ?? '', textos)
   const otros = [...new Set(textos.flatMap((f) => montosDe(separarCantidad(f).resto)))].filter((n) => n !== total).sort((a, b) => b - a).slice(0, 4)
   return {
-    total, seguro, otros, comercio,
+    total, seguro, otros, comercio, leido: filas.map((f) => f.texto),
     fecha: buscarFecha(textos, hoy),
     ncf: buscarNcf(textos),
     metodo: buscarMetodo(textos),

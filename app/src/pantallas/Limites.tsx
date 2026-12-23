@@ -14,10 +14,8 @@ export function Limites() {
   // Lo que ya gastaste en categorías sin límite, para que ninguna pase desapercibida.
   const sueltas = categorias.map((c) => ({ c, monto: gastadoEn(movimientos, mes, c) })).filter((x) => x.monto > 0 && !presupuestos.some((p) => p.categoria === x.c)).sort((a, b) => b.monto - a.monto)
   return (
-    <Pantalla titulo="Límites" volver="/mas">
-      {!frase ? <Vacio icono="limites" titulo="Pon tu primer límite" texto="Elige cuánto quieres gastar como máximo al mes y te avisaremos antes de llegar." /> : (
-        <div><p className="titular">{frase.texto}</p><p className="tenue">Toca un límite para cambiarlo o quitarlo.</p></div>
-      )}
+    <Pantalla titulo="Límites" volver="/mas" portada={frase && <div className="visor"><p className="titular">{frase.texto}</p><p className="tenue">Toca un límite para cambiarlo o quitarlo.</p></div>}>
+      {!frase && <Vacio icono="limites" titulo="Pon tu primer límite" texto="Elige cuánto quieres gastar como máximo al mes y te avisaremos antes de llegar." />}
       <div className="lineas">
         {estados.map((e) => {
           const general = e.categoria === GENERAL

@@ -14,17 +14,17 @@ export function Buscar() {
   const [texto, setTexto] = useState('')
   const r = buscar(texto, app)
   return (
-    <main>
+    <main className={cab.pantalla}>
       <header className={cab.cabecera}>
         <div className={cab.fila}>
           <button type="button" className="boton-icono" aria-label="Volver" onClick={() => (window.history.state?.idx > 0 ? navegar(-1) : navegar('/'))}><Icono nombre="anterior" /></button>
           <label className="buscador"><Icono nombre="buscar" /><input type="search" enterKeyHint="search" aria-label="Buscar" autoComplete="off" autoFocus placeholder="Busca o pregunta algo" value={texto} onChange={(e) => setTexto(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} /></label>
         </div>
       </header>
-      <div className={cab.cuerpo} style={{ paddingTop: 18 }} aria-live="polite">
+      <div className={cab.cuerpo} aria-live="polite">
         {r ? (
           <>
-            <section className="respuesta">{r.titulo}{r.valor && <b>{r.valor}</b>}{r.pie}</section>
+            <section className="respuesta ticket">{r.titulo}{r.valor && <b>{r.valor}</b>}{r.pie}</section>
             <ul className="lista">{r.movimientos.map((m) => <FilaMovimiento key={m.id} m={m} />)}</ul>
           </>
         ) : texto.trim().length > 1 ? (

@@ -45,13 +45,13 @@ export function Ingresos() {
   }
 
   return (
-    <Pantalla titulo="Ingresos" volver="/mas">
-      {vacio ? <Vacio icono="ingreso" titulo="No hay ingresos" texto="Registra lo que recibiste o lo que esperas recibir." /> : (
-        <div>
+    <Pantalla titulo="Ingresos" volver="/mas" portada={!vacio && (
+        <div className="visor">
           <p className="titular">Recibiste <span data-cifra>{$(sumar(delMes))}</span></p>
           <p className="tenue">En {nombreMes(mes)}.{porRecibir > 0 && ` Faltan ${$(porRecibir)} por llegar.`}</p>
         </div>
-      )}
+      )}>
+      {vacio && <Vacio icono="ingreso" titulo="No hay ingresos" texto="Registra lo que recibiste o lo que esperas recibir." />}
       <section>
         <h2>Mi salario</h2>
         {salarios.length ? (
@@ -85,14 +85,14 @@ export function Ingresos() {
         </section>
       )}
       <button type="button" className="boton-suave" onClick={() => abrir({ tipo: 'movimiento', clase: 'ingreso' })}>Agregar otro ingreso</button>
-      {partes.length > 1 && <section><h2 style={{ marginBottom: 14 }}>Cada cuánto llegan</h2><BarraPartida partes={partes} /><div style={{ marginTop: 10 }}><Leyenda partes={partes} /></div></section>}
+      {partes.length > 1 && <section className="tarjeta"><h2 style={{ marginBottom: 14 }}>Cada cuánto llegan</h2><BarraPartida partes={partes} /><div style={{ marginTop: 10 }}><Leyenda partes={partes} /></div></section>}
       {otros.length > 0 && (
         <section>
           <h2>Otros que se repiten</h2>
           <div className="lineas">{otros.map((r) => <Ir key={r.id} icono="ingreso" color={VERDE} titulo={r.descripcion} texto={`${r.frecuencia}, ${$(r.monto)}`} alTocar={() => abrir({ tipo: 'regla', regla: r })} />)}</div>
         </section>
       )}
-      {ingresos.length > 0 && <section><h2>Recibidos</h2><ul className="lista">{ingresos.slice(0, 30).map((m) => <FilaMovimiento key={m.id} m={m} />)}</ul></section>}
+      {ingresos.length > 0 && <section className="ticket"><h2>Recibidos</h2><ul className="lista">{ingresos.slice(0, 30).map((m) => <FilaMovimiento key={m.id} m={m} />)}</ul></section>}
     </Pantalla>
   )
 }

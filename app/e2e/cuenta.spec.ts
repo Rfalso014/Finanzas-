@@ -79,6 +79,7 @@ async function gasto(p: Page, monto: string) {
   await boton(p, 'Agregar').click()
   await p.keyboard.type(monto)
   await p.getByRole('dialog').getByRole('button', { name: 'Comida', exact: true }).click()
+  await p.getByRole('dialog').getByRole('button', { name: /^Anotar/ }).click()
   await expect(p.getByRole('dialog')).toBeHidden()
 }
 async function entrar(p: Page, correo: string, clave: string) {

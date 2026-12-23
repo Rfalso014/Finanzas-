@@ -9,9 +9,9 @@
   align-items: center;
   gap: 8px;
   padding: 6px 8px 6px 20px;
-  border-radius: 28px;
-  background: var(--tinta);
-  color: var(--suelo);
+  border-radius: 20px;
+  background: var(--visor);
+  color: #f0fbf5;
   box-shadow: 0 8px 24px #0006;
 }
 .aviso span { flex: 1; }

@@ -41,13 +41,13 @@ export function Ahorros() {
   const delMes = resumir(movimientos, `${mes}-01`, hoy).ahorro
 
   return (
-    <Pantalla titulo="Mis ahorros">
-      {metas.length === 0 ? <Vacio icono="ahorros" titulo="No hay metas" texto="Crea una para apartar dinero: un viaje, un teléfono, una emergencia…" /> : (
-        <div>
+    <Pantalla titulo="Mis ahorros" portada={metas.length > 0 && (
+        <div className="visor">
           <p className="titular">Ya guardaste <span data-cifra>{$(total)}</span></p>
           <p className="tenue">{delMes > 0 ? `${$(delMes)} en ${nombreMes(mes)}. ` : ''}Está aparte de lo que puedes gastar.</p>
         </div>
-      )}
+      )}>
+      {metas.length === 0 && <Vacio icono="ahorros" titulo="No hay metas" texto="Crea una para apartar dinero: un viaje, un teléfono, una emergencia…" />}
       <div>
         {metas.map((m, i) => {
           const guardado = saldo(movimientos, m.id)

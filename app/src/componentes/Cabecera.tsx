@@ -10,7 +10,7 @@ interface Props {
   titulo: string
   /** Muestra la flecha para volver. Es la pantalla a la que se va si no hay una anterior. */
   volver?: string
-  /** Lo que va dentro de la portada verde. Solo lo usa Inicio. */
+  /** Lo que va sobre el mostrador verde: la pantalla con la cifra, el mes o las pestañas. */
   portada?: ReactNode
   children: ReactNode
 }
@@ -22,8 +22,8 @@ export function Pantalla({ titulo, volver, portada, children }: Props) {
   // idx lo escribe el router: mayor que 0 significa que se llegó desde otra pantalla de la app.
   const atras = () => (window.history.state?.idx > 0 ? navegar(-1) : navegar(volver!))
   return (
-    <main>
-      <header className={`${css.cabecera} ${portada ? css.portada : ''}`}>
+    <main className={css.pantalla}>
+      <header className={css.cabecera}>
         <div className={css.fila}>
           {volver && <button type="button" className="boton-icono" aria-label="Volver" onClick={atras}><Icono nombre="anterior" /></button>}
           <h1>{titulo}</h1>

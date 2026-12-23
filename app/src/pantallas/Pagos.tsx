@@ -34,13 +34,14 @@ export function Pagos() {
   }
 
   return (
-    <Pantalla titulo="Gastos fijos" volver="/mas">
-      {pagos.length === 0 ? <Vacio icono="pagos" titulo="Anota lo que pagas cada mes" texto="Alquiler, Internet, luz… Se restan de lo que puedes gastar y te avisamos antes de que venzan." /> : (
-        <>
-          <div>
+    <Pantalla titulo="Gastos fijos" volver="/mas" portada={pagos.length > 0 && (
+          <div className="visor">
             <p className="titular">{proximo ? `${proximo.pago.nombre} ${cuandoVence(proximo.fecha, hoy).toLowerCase()}` : 'No falta ningún pago este mes'}</p>
             <p className="tenue">{proximo ? <>Faltan <span data-cifra>{$(porPagar(lista))}</span> este mes. Toca el círculo cuando pagues.</> : 'Todos los pagos están hechos.'}</p>
           </div>
+    )}>
+      {pagos.length === 0 ? <Vacio icono="pagos" titulo="Anota lo que pagas cada mes" texto="Alquiler, Internet, luz… Se restan de lo que puedes gastar y te avisamos antes de que venzan." /> : (
+        <>
           <section className={css.calendario} aria-label={`Calendario de ${nombreMes(mes)}`}>
             {SEMANA.map((d, i) => <small key={i} aria-hidden="true">{d}</small>)}
             {Array.from({ length: diasDelMes(mes) }, (_, i) => i + 1).map((d) => {

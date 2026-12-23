@@ -29,14 +29,14 @@ export function Comparar() {
   const extras = (
     <>
       {seis.some((m) => m.monto > 0) && (
-        <section>
+        <section className="visor">
           <h2>Gastos por mes</h2>
           <p className="tenue" aria-live="polite">{vista.completo}{vista.clave === mes ? ' (hasta hoy)' : ''}: {$(vista.monto)}</p>
           <Barras barras={barras} activa={vista.clave} alElegir={setBarra} />
         </section>
       )}
       {observaciones.length > 0 && (
-        <section>
+        <section className="tarjeta">
           <h2>Lo que dicen tus datos</h2>
           {observaciones.map((o) => <div key={o.titulo} style={{ paddingTop: 14 }}><b>{o.titulo}</b><p className="tenue">{o.prueba}</p></div>)}
         </section>
@@ -60,25 +60,26 @@ export function Comparar() {
   const porCambio = [...c.categorias].sort((a, b) => b.ahora - b.antes - (a.ahora - a.antes))
   const sube = porCambio.find((x) => x.ahora > x.antes)
   const baja = porCambio.findLast((x) => x.ahora < x.antes)
-  const linea = (nombre: string, monto: number, color: string) => <div><p style={{ marginBottom: 5 }}>{mayuscula(nombre)}</p><Progreso valor={(monto / mayor) * 100} color={color} alto={16} /></div>
+  const linea = (nombre: string, monto: number, color: string) => <div style={{ marginTop: 10 }}><p style={{ marginBottom: 5 }}>{mayuscula(nombre)}</p><Progreso valor={(monto / mayor) * 100} color={color} alto={16} /></div>
   const ficha = (nombre: string, texto: string, color: string) => <div style={disco(color)}><Insignia icono={iconoCategoria(nombre)} color={color} /><b>{nombreCategoria(nombre)}</b>{texto}</div>
 
   return (
-    <Pantalla titulo="Comparar" volver="/mas">
+    <Pantalla titulo="Comparar" volver="/mas" portada={<>
       {otros.length > 1 && <Segmentos nombre="Comparar con" opciones={otros.map((m) => [m, mayuscula(nombreMes(m))] as const)} activo={otro} alElegir={setElegido} />}
-      <div>
+      <div className="visor">
         <p className="titular">{n === 0 ? 'Gastaste lo mismo' : <><span data-cifra>{$(Math.abs(n))}</span> {n > 0 ? 'más' : 'menos'}</>} que en {nombreMes(otro)}</p>
         <p className="tenue">
           {c.desde ? `Tu primer gasto es del ${fechaLarga(c.desde)}: ese mes está incompleto.`
             : parejo ? `Los dos meses, hasta el día ${diaDe(hoy)}.` : `${mayuscula(nombreMes(otro))} completo; ${nombreMes(mes)} va por el día ${diaDe(hoy)}.`}
         </p>
         <button type="button" className="boton-texto" onClick={() => setParejo(!parejo)}>{parejo ? 'Ver mes completo' : `Ver hasta el día ${diaDe(hoy)}`}</button>
-      </div>
       {linea(nombreMes(mes), c.ahora, 'var(--acento)')}
       {linea(nombreMes(otro), c.antes, GRIS_BARRA)}
+      </div>
+      </>}>
       {(sube || baja) && <div className="fichas">{sube && ficha(sube.nombre, 'Fue lo que más subió', ROJO)}{baja && ficha(baja.nombre, 'Fue lo que más bajó', VERDE)}</div>}
       <section>
-        <h2>Por categoría</h2>
+        <h2 style={{ marginBottom: 10 }}>Por categoría</h2>
         {porCambio.map((k) => {
           const tope = Math.max(k.ahora, k.antes, 1)
           const dif = k.ahora - k.antes

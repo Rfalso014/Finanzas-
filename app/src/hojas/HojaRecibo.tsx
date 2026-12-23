@@ -28,6 +28,7 @@ export function HojaRecibo({ recibo: r, foto }: { recibo: Recibo; foto: Blob }) 
   const [modo, setModo] = useState<'producto' | 'igual'>(
     // Si los productos leídos no cuadran, se empieza por lo más simple para no trabar el registro.
     r.productos.length > 1 && (!r.total || repartir(r.productos, r.total, r.descuento)) ? 'producto' : 'igual')
+  const [copiado, setCopiado] = useState(false)
   const siguiente = useRef(r.productos.length)
   const [grande, setGrande] = useState(false)
   const [url, setUrl] = useState('')
@@ -142,7 +143,12 @@ export function HojaRecibo({ recibo: r, foto }: { recibo: Recibo; foto: Blob }) 
         <Campo rotulo="Fecha"><input type="date" required value={fecha} max={hoy} onChange={(e) => setFecha(e.target.value)} /></Campo>
         <div><span className="rotulo">Método de pago</span><Chips nombre="Método de pago" opciones={METODOS} activos={[metodo as never]} alElegir={setMetodo} /></div>
         {repetida && <p className="error" role="alert">Parece que ya la registraste: {repetida.descripcion}, {fechaCorta(repetida.fecha)}.</p>}
-        <button type="button" className="boton-texto" onClick={() => abrir({ tipo: 'escanear' })}>Tomar otra foto</button>
+        <details>
+          <summary className="boton-texto" style={{ listStyle: 'none', textAlign: 'center' }}>¿Salió mal? Ver lo que leyó</summary>
+          <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', font: 'inherit', fontSize: 14, margin: '4px 0 10px', padding: 14, borderRadius: 18, background: 'var(--superficie)' }}>{r.leido.join('\n')}</pre>
+          <button type="button" className="boton-suave" style={{ width: '100%' }} onClick={() => void navigator.clipboard.writeText(r.leido.join('\n')).then(() => setCopiado(true), () => {})}>{copiado ? 'Copiado' : 'Copiar el texto'}</button>
+        </details>
+        <button type="button" className="boton-texto" onClick={() => abrir({ tipo: 'escanear' })}>Escanear otra vez</button>
       </Formulario>
     </Hoja>
   )

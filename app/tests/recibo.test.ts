@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { entenderRecibo, leerQrDgii, repartir, montosDe, type LineaLeida } from '../src/dominio/recibo'
+import { calidad, entenderRecibo, leerQrDgii, repartir, montosDe, type LineaLeida } from '../src/dominio/recibo'
 
 /** Texto que un lector real sacó de facturas inventadas: rectas y nítidas, o giradas, borrosas y oscuras. Conserva sus errores. */
 const LEIDAS = JSON.parse(readFileSync(new URL('./recibos.json', import.meta.url), 'utf8')) as Record<string, LineaLeida[]>
@@ -139,4 +139,14 @@ describe('leer facturas de papel', () => {
     expect(leerQrDgii('https://dgii.gov.do.estafa.com/?MontoTotal=1')).toBeNull()
     expect(leerQrDgii('hola')).toBeNull()
   })
+})
+
+it('entiende palabras pegadas, dos puntos en los precios y un segundo intento peor no gana', () => {
+  const fila = (y: number, ...t: [number, string][]) => t.map(([x, texto]) => ({ texto, x1: x, y1: y, x2: x + texto.length * 10, y2: y, x3: x, y3: y + 20 }))
+  const base = [...fila(0, [0, 'Restaurant El Mar']), ...fila(40, [0, 'UNID'], [80, 'DESCRIPCION'], [300, 'PRECIO'], [400, 'IMPORTE']), ...fila(80, [80, 'Agua'], [300, '2.50'], [400, '2.50']), ...fila(120, [80, 'Paella'], [300, '24:50'], [400, '49.00'])]
+  const bien = entenderRecibo([...base, ...fila(160, [0, 'FORMADEPAGOTARJETA']), ...fila(200, [0, 'TOTALAPAGAR'], [400, '51.50'])], '2026-12-23')
+  expect(bien.total).toBe(5150)
+  expect(bien.metodo).toBe('Tarjeta')
+  expect(bien.productos.map((p) => [p.nombre, p.monto])).toEqual([['Agua', 250], ['Paella', 4900]])
+  expect(calidad(bien)).toBeGreaterThan(calidad(entenderRecibo(base, '2026-12-23')))
 })

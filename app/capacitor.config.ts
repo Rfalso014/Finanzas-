@@ -5,6 +5,6 @@ const config: CapacitorConfig = {
   appId: 'app.finanzaspersonales.movil',
   appName: 'Finanzas',
   webDir: 'dist', // Android empaqueta el mismo resultado de `npm run build`
-  android: { backgroundColor: '#0b6b49' },
+  android: { backgroundColor: '#187d58' },
 }
 export default config

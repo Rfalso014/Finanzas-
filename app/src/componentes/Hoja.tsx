@@ -6,6 +6,8 @@ interface Props {
   titulo: string
   /** Reemplaza al título visible. El título se sigue leyendo en voz alta. */
   cabeza?: ReactNode
+  /** Ocupa toda la pantalla y dibuja su propio panel. Solo la usa la caja del botón +. */
+  entera?: boolean
   alCerrar: () => void
   children: ReactNode
 }
@@ -14,7 +16,7 @@ interface Props {
  * Panel que sube desde abajo. Usa <dialog>, que ya resuelve lo difícil:
  * bloquea el fondo, encierra el foco y se cierra con Escape o con el gesto atrás de Android.
  */
-export function Hoja({ titulo, cabeza, alCerrar, children }: Props) {
+export function Hoja({ titulo, cabeza, entera = false, alCerrar, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const idTitulo = useId()
 
@@ -26,7 +28,7 @@ export function Hoja({ titulo, cabeza, alCerrar, children }: Props) {
   return (
     <dialog
       ref={ref}
-      className={css.hoja}
+      className={`${css.hoja} ${entera ? css.entera : ''}`}
       aria-label={cabeza ? titulo : undefined}
       aria-labelledby={cabeza ? undefined : idTitulo}
       onClose={alCerrar}
@@ -43,7 +45,7 @@ export function Hoja({ titulo, cabeza, alCerrar, children }: Props) {
           <Icono nombre="cerrar" />
         </button>
       </div>
-      {children}
+      <div className={css.panel}>{children}</div>
     </dialog>
   )
 }

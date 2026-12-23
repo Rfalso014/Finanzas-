@@ -24,8 +24,7 @@ export function Alcanza() {
   }[r.nivel] as [string, string]
 
   return (
-    <Pantalla titulo="¿Me alcanza?" volver="/mas">
-      <MontoGrande simbolo={ajustes.simbolo} monto={monto} />
+    <Pantalla titulo="¿Me alcanza?" volver="/mas" portada={<MontoGrande simbolo={ajustes.simbolo} monto={monto} />}>
       {/* Altura fija: las teclas no se mueven cuando cambia la respuesta. */}
       <section aria-live="polite" aria-label="Respuesta" className="respuesta" style={{ minHeight: 106, padding: '18px 22px', background: FONDO[r.nivel], transition: 'background 250ms' }}>
         <b style={{ marginBottom: 4, fontSize: '1.5rem' }}>{titular}</b>{detalle}

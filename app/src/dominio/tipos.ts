@@ -15,7 +15,6 @@ export const CATEGORIAS_INGRESO = ['Salario', 'Trabajo independiente', 'Venta', 
 export const METODOS = ['Efectivo', 'Tarjeta'] as const
 /** Hasta la 1.7 existía "Transferencia". Lo guardado no se toca: se lee como tarjeta. */
 export const metodoActual = (m?: string | null) => (m === 'Transferencia' ? 'Tarjeta' : m || 'Efectivo')
-export const TIPOS_GASTO = ['Variable', 'Fijo'] as const
 export const FRECUENCIAS = ['Ocasional', 'Diario', 'Semanal', 'Quincenal', 'Mensual'] as const
 export type Frecuencia = (typeof FRECUENCIAS)[number]
 export type FrecuenciaFija = Exclude<Frecuencia, 'Ocasional'>

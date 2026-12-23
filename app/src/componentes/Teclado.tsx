@@ -43,5 +43,5 @@ export function Teclado({ alPulsar }: { alPulsar: (tecla: string) => void }) {
 
 /** El monto que se está escribiendo con el teclado. */
 export function MontoGrande({ simbolo, monto }: { simbolo: string; monto: string }) {
-  return <output aria-live="polite" data-monto className={`monto-grande ${monto ? '' : 'cero'} ${monto.length > 7 ? 'largo' : ''}`}>{simbolo}{verMonto(monto)}</output>
+  return <output aria-live="polite" data-monto className={`monto-grande ${monto.length > 7 ? 'largo' : ''}`}>{simbolo}{verMonto(monto)}</output>
 }

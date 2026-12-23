@@ -23,13 +23,13 @@ export function escucharBotonAtras(): void {
   })
 }
 
-/** La hora y la batería van en blanco sobre un fondo oscuro (o el verde de Inicio) y en negro sobre uno claro. */
+/** La hora y la batería van siempre en blanco, sobre el mostrador verde. Los botones de abajo dependen del tema. */
 export function pintarBarras(): void {
   if (!esNativa) return
   const oscuro = document.documentElement.dataset.tema === 'oscuro'
   // En Capacitor, "Dark" es "para fondos oscuros": letras blancas.
   const estilo = (fondoOscuro: boolean) => (fondoOscuro ? SystemBarsStyle.Dark : SystemBarsStyle.Light)
-  void SystemBars.setStyle({ bar: SystemBarType.StatusBar, style: estilo(oscuro || location.pathname === '/') })
+  void SystemBars.setStyle({ bar: SystemBarType.StatusBar, style: SystemBarsStyle.Dark })
   void SystemBars.setStyle({ bar: SystemBarType.NavigationBar, style: estilo(oscuro) })
 }
 

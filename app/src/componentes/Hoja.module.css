@@ -1,3 +1,4 @@
+/* Igual que una pantalla: tira verde con el título y, encima, el cuerpo de la caja. */
 .hoja {
   position: fixed;
   inset: auto 0 0;
@@ -5,16 +6,23 @@
   max-width: none;
   max-height: calc(100dvh - env(safe-area-inset-top) - 12px);
   margin: 0 auto;
-  padding: 14px 18px calc(20px + env(safe-area-inset-bottom));
+  padding: 0;
   overflow-y: auto;
   border: 0;
-  border-radius: 32px 32px 0 0;
-  background: var(--suelo);
+  border-radius: 30px 30px 0 0;
+  background: var(--mesa);
   color: var(--tinta);
 }
 .hoja[open] { animation: subir 280ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .hoja::backdrop { background: #000000a0; }
 @keyframes subir { from { transform: translateY(50%); opacity: 0.4; } }
 
-.titulo { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+.titulo { --acento: #fff; min-height: 64px; padding: 6px 10px 6px 20px; display: flex; align-items: center; justify-content: space-between; gap: 6px; color: #fff; }
 .titulo > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.panel { padding: 18px 16px calc(20px + env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; background: var(--suelo); }
+
+/* La caja registradora ocupa todo el alto, y ella misma pone su panel. */
+.entera { height: 100dvh; max-height: 100dvh; border-radius: 0; padding-top: env(safe-area-inset-top); }
+.entera .panel { padding: 0; background: none; border-radius: 0; flex: 1; display: flex; flex-direction: column; }
+.entera[open] { display: flex; flex-direction: column; }
+.entera .titulo { padding-left: 16px; flex: none; }

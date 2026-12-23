@@ -28,14 +28,16 @@ export function Deudas() {
   }
 
   return (
-    <Pantalla titulo="Deudas y préstamos" volver="/mas">
+    <Pantalla titulo="Deudas y préstamos" volver="/mas" portada={<>
       <Segmentos nombre="Tipo de deuda" opciones={[['pagar', 'Debo'], ['cobrar', 'Me deben']]} activo={lado} alElegir={(l) => { setLado(l); setAbierta(null) }} />
-      {lista.length === 0 ? <Vacio icono="deudas" titulo={cobro ? 'Nadie te debe dinero' : 'No debes dinero'} texto={cobro ? 'Anota aquí lo que prestes para no olvidarlo.' : 'Anota aquí lo que te presten o compres a plazos.'} /> : (
-        <div>
+      {lista.length > 0 && (
+        <div className="visor">
           <p className="titular">{total === 0 ? 'Todo está saldado' : <>{cobro ? 'Te deben' : 'Debes'} <span data-cifra>{$(total)}</span></>}</p>
           <p className="tenue">Los abonos cambian tu dinero, pero no cuentan como ingreso ni gasto.</p>
         </div>
       )}
+      </>}>
+      {lista.length === 0 && <Vacio icono="deudas" titulo={cobro ? 'Nadie te debe dinero' : 'No debes dinero'} texto={cobro ? 'Anota aquí lo que prestes para no olvidarlo.' : 'Anota aquí lo que te presten o compres a plazos.'} />}
       <div>
         {lista.map((d) => {
           const resta = falta(d)

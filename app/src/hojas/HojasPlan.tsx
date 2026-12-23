@@ -13,10 +13,10 @@ import { abonado } from '../dominio/plan'
 import { METODOS, type Deuda, type PagoFijo } from '../dominio/tipos'
 import { useApp } from '../estado/contexto'
 
-export function HojaPago({ pago, inicial }: { pago?: PagoFijo; inicial?: { monto: string; nombre: string } }) {
+export function HojaPago({ pago }: { pago?: PagoFijo }) {
   const { mes, cerrar, ejecutar } = useApp()
-  const [nombre, setNombre] = useState(pago?.nombre ?? inicial?.nombre ?? '')
-  const [monto, setMonto] = useState(pago ? aTexto(pago.monto) : inicial?.monto ?? '')
+  const [nombre, setNombre] = useState(pago?.nombre ?? '')
+  const [monto, setMonto] = useState(pago ? aTexto(pago.monto) : '')
   const [dia, setDia] = useState(pago ? String(pago.dia) : '')
   const [categoria, setCategoria] = useState(pago?.categoria ?? 'Servicios')
   const [metodo, setMetodo] = useState(pago?.metodo ?? 'Efectivo')
@@ -78,7 +78,7 @@ export function HojaAbono({ deuda, monto: inicial = '' }: { deuda: Deuda; monto?
   )
 }
 
-const PAPEL = ['#d99a00', '#8a63e0', '#2f86eb', '#dd4f93', '#12a071']
+const PAPEL = ['#ffd25e', '#b9a5ff', '#7fb6ff', '#ff9ccb', '#8df5bd']
 
 /** Aparece al completar una meta y cada vez que guardas de más en ella. */
 export function HojaFiesta({ metaId, primera = false }: { metaId: string; primera?: boolean }) {

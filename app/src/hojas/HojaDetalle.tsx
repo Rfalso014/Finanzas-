@@ -39,13 +39,15 @@ export function HojaDetalle({ id }: { id: string }) {
   return (
     <Hoja titulo={m.descripcion} alCerrar={cerrar}>
       <div className="formulario">
+        <div className="ticket">
         <div style={{ display: 'grid', justifyItems: 'center', textAlign: 'center' }}>
           <Insignia icono={icono} color={color} />
           <p className="cifra" style={{ marginTop: 6 }}>{$(m.monto)}</p>
           <p className="tenue">{cuando}{m.metodo && `, ${m.metodo.toLowerCase()}`}</p>
         </div>
-        {datos.length > 0 && <div>{datos.map(([a, b]) => <div key={String(a)} className="dato"><span className="tenue">{a}</span><span className="crece">{b}</span></div>)}</div>}
-        {productos.length > 0 && <div><b>Productos</b>{productos.map((p, i) => <div key={i} className="dato"><span className="crece">{p.nombre}</span><span>{$(p.monto)}</span></div>)}</div>}
+        {datos.length > 0 && <div className="corte">{datos.map(([a, b]) => <div key={String(a)} className="dato"><span className="tenue">{a}</span><span className="crece">{b}</span></div>)}</div>}
+        {productos.length > 0 && <div className="corte"><b>Productos</b>{productos.map((p, i) => <div key={i} className="dato"><span className="crece">{p.nombre}</span><span>{$(p.monto)}</span></div>)}</div>}
+        </div>
         {m.tipo === 'gasto' && <div className="pila"><b>Cambiar categoría</b><SelectorCategoria valor={m.categoria ?? 'Otros'} alElegir={(c) => void cambiarCategoria(c)} /></div>}
         {error && <p className="error" role="alert">{error}</p>}
         {m.tipo === 'transferencia' ? (
@@ -69,11 +71,11 @@ export function HojaEsperado({ id }: { id: string }) {
   return (
     <Hoja titulo="Ingreso por recibir" alCerrar={cerrar}>
       <div className="formulario">
-        <div><p className="cifra">{$(e.monto)}</p><p>{e.descripcion}</p></div>
-        <div>
+        <div className="ticket"><p className="cifra">{$(e.monto)}</p><p>{e.descripcion}</p>
+        <div className="corte">
           <div className="dato"><span className="tenue">Fecha esperada</span><span>{fechaLarga(e.fecha)}</span></div>
           <div className="dato"><span className="tenue">Frecuencia</span><span>{e.frecuencia}</span></div>
-        </div>
+        </div></div>
         <p className="pista">{e.fecha < hoy ? 'Su fecha ya pasó. ' : ''}Si recibiste otra cantidad, confírmalo y luego edita el ingreso.</p>
         {error && <p className="error" role="alert">{error}</p>}
         <div className="fila-botones">

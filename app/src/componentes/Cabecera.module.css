@@ -1,17 +1,16 @@
-.cabecera { padding: calc(12px + env(safe-area-inset-top)) 20px 0; }
+/* El mostrador verde llena la pantalla y el cuerpo de la caja se apoya encima. */
+.pantalla { min-height: 100dvh; display: flex; flex-direction: column; background: var(--mesa); }
+.cabecera { --acento: #fff; padding: calc(8px + env(safe-area-inset-top)) 20px 18px; display: flex; flex-direction: column; gap: 12px; color: #fff; }
 .fila { min-height: 48px; display: flex; align-items: center; gap: 2px; }
 .fila h1 { flex: 1; min-width: 0; }
 .fila > button:first-child { margin-left: -12px; }
 .fila > button:last-child { margin-right: -10px; }
-.cuerpo { padding: 6px 20px calc(var(--alto-barra) + 100px); display: flex; flex-direction: column; gap: 16px; }
-/* En pantallas de varias secciones, el aire separa; no hacen falta recuadros. */
-.cuerpo > section + section { margin-top: 12px; }
-
-/* Inicio: la cabecera es una portada verde */
-.portada { padding-bottom: 24px; border-radius: 0 0 40px 40px; background: var(--portada); color: #fff; }
-.portada + .cuerpo { padding-top: 14px; }
+.cabecera :global(.segmentos) { background: rgb(255 255 255 / 0.16); }
+.cabecera :global(.segmentos > .activo) { background: var(--suelo); }
+.cuerpo { flex: 1; padding: 20px 16px calc(var(--alto-barra) + 100px); display: flex; flex-direction: column; gap: 16px; border-radius: 30px 30px 0 0; background: var(--suelo); }
+.cuerpo > section + section { margin-top: 8px; }
 
 .mes { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .mes b { min-width: 118px; text-align: center; font-size: 1.125rem; }
 .mes b::first-letter { text-transform: uppercase; }
-.mes button:disabled { opacity: 0.3; }
+.mes button:disabled { opacity: 0.35; }

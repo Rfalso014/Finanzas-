@@ -50,7 +50,7 @@ function Bloqueada({ huella, alAbrir }: { huella: boolean; alAbrir: () => void }
 
   return (
     <main style={{ minHeight: '100dvh', padding: 20, display: 'grid', alignContent: 'center', background: 'var(--cabecera)' }}>
-      <section className="tarjeta formulario" style={{ background: 'var(--suelo)' }}>
+      <section className="tarjeta formulario">
         <div style={{ textAlign: 'center', color: 'var(--acento)' }}><Icono nombre="candado" tamano={40} /></div>
         <h1 style={{ textAlign: 'center' }}>Escribe tu PIN</h1>
         <label className="campo">

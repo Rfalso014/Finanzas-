@@ -7,7 +7,7 @@ import { crearEsperado, crearRegla } from '../datos/recurrentes'
 import { aTexto, leerMonto } from '../dominio/dinero'
 import { fechaLarga, mesDe } from '../dominio/fechas'
 import { gastadoEn } from '../dominio/presupuestos'
-import { FRECUENCIAS, METODOS, nombreCategoria, TIPOS_GASTO, type Frecuencia, type Movimiento } from '../dominio/tipos'
+import { FRECUENCIAS, METODOS, nombreCategoria, type Frecuencia, type Movimiento } from '../dominio/tipos'
 import { useApp } from '../estado/contexto'
 
 export function HojaMovimiento({ clase, editar, inicial }: { clase: 'gasto' | 'ingreso'; editar?: Movimiento; inicial?: { monto: string; categoria: string; metodo?: string; descripcion?: string; fecha?: string } }) {
@@ -17,7 +17,7 @@ export function HojaMovimiento({ clase, editar, inicial }: { clase: 'gasto' | 'i
   const [descripcion, setDescripcion] = useState(editar?.descripcion ?? inicial?.descripcion ?? '')
   const [categoria, setCategoria] = useState(editar?.categoria ?? inicial?.categoria ?? (esGasto ? 'Alimentación' : 'Salario'))
   const [fecha, setFecha] = useState(editar?.fecha ?? inicial?.fecha ?? hoy)
-  const [tipoGasto, setTipoGasto] = useState(editar?.tipoGasto ?? 'Variable')
+  const tipoGasto = editar?.tipoGasto ?? 'Variable'
   const [frecuencia, setFrecuencia] = useState<Frecuencia>(editar?.frecuencia ?? 'Ocasional')
   const [metodo, setMetodo] = useState(editar?.metodo ?? inicial?.metodo ?? 'Efectivo')
   const [notas, setNotas] = useState(editar?.notas ?? '')
@@ -68,15 +68,11 @@ export function HojaMovimiento({ clase, editar, inicial }: { clase: 'gasto' | 'i
           <span className="rotulo">Categoría</span>
           <SelectorCategoria clase={clase} valor={categoria} alElegir={setCategoria} />
         </div>
-        <div className={esGasto || !editar ? 'dos' : ''}>
+        <div className={!esGasto && !editar ? 'dos' : ''}>
           <Campo rotulo={recurrente ? 'Primer pago' : 'Fecha'}>
             <input type="date" required value={fecha} max={esGasto || editar ? hoy : undefined} onChange={(e) => setFecha(e.target.value)} />
           </Campo>
-          {esGasto ? (
-            <Campo rotulo="Tipo de gasto">
-              <select value={tipoGasto} onChange={(e) => setTipoGasto(e.target.value)}>{TIPOS_GASTO.map((t) => <option key={t}>{t}</option>)}</select>
-            </Campo>
-          ) : !editar && (
+          {!esGasto && !editar && (
             <Campo rotulo="Frecuencia">
               <select value={frecuencia} onChange={(e) => setFrecuencia(e.target.value as Frecuencia)}>{FRECUENCIAS.map((f) => <option key={f}>{f}</option>)}</select>
             </Campo>
