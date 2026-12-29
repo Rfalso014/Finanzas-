@@ -12,10 +12,13 @@ import { repartir, type Recibo } from '../dominio/recibo'
 import { METODOS, metodoActual, nombreCategoria } from '../dominio/tipos'
 import { useApp } from '../estado/contexto'
 
+/** Más fotos tardarían demasiado en leerse. */
+const MAXIMO = 4
+
 interface Fila { clave: number; nombre: string; monto: string; categoria: string }
 
 /** Lo leído de la foto, para comprobarlo. Nada se registra hasta tocar el botón. */
-export function HojaRecibo({ recibo: r, foto }: { recibo: Recibo; foto: Blob }) {
+export function HojaRecibo({ recibo: r, fotos }: { recibo: Recibo; fotos: Blob[] }) {
   const { hoy, movimientos, ajustes, $, $real, abrir, cerrar, ejecutar } = useApp()
   const [monto, setMonto] = useState(r.total ? aTexto(r.total) : '')
   const [tocado, setTocado] = useState(false)
@@ -31,12 +34,12 @@ export function HojaRecibo({ recibo: r, foto }: { recibo: Recibo; foto: Blob }) 
   const [copiado, setCopiado] = useState(false)
   const siguiente = useRef(r.productos.length)
   const [grande, setGrande] = useState(false)
-  const [url, setUrl] = useState('')
+  const [urls, setUrls] = useState<string[]>([])
   useEffect(() => {
-    const u = URL.createObjectURL(foto)
-    setUrl(u)
-    return () => URL.revokeObjectURL(u)
-  }, [foto])
+    const us = fotos.map((f) => URL.createObjectURL(f))
+    setUrls(us)
+    return () => us.forEach((u) => URL.revokeObjectURL(u))
+  }, [fotos])
 
   const n = leerMonto(monto) ?? 0
   const poner = (m: string) => { setMonto(m); setTocado(true) }
@@ -87,8 +90,15 @@ export function HojaRecibo({ recibo: r, foto }: { recibo: Recibo; foto: Blob }) 
     <Hoja titulo="Revisa la factura" alCerrar={cerrar}>
       <Formulario boton={repetida ? 'Registrar de todos modos' : cuantos > 1 ? `Registrar ${cuantos} gastos` : 'Registrar gasto'} listo={n > 0 && !!gastos && !!fecha && fecha <= hoy} alEnviar={guardar}>
         <button type="button" aria-label={grande ? 'Hacer pequeña la foto' : 'Ver la foto completa'} aria-expanded={grande} onClick={() => setGrande(!grande)} style={{ padding: 0, border: 0, borderRadius: 20, overflow: 'hidden', background: 'none' }}>
-          {url && <img src={url} alt="Foto de la factura" style={{ display: 'block', width: '100%', height: grande ? 'auto' : 120, objectFit: 'cover' }} />}
+          {urls.slice(0, grande ? undefined : 1).map((u) => <img key={u} src={u} alt="Foto de la factura" style={{ display: 'block', width: '100%', height: grande ? 'auto' : 120, objectFit: 'cover' }} />)}
         </button>
+        {fotos.length < MAXIMO && (
+          <div>
+            {/* Sin un total claro, lo más probable es que el final del papel no saliera en la foto. */}
+            {!r.seguro && <p className="pista ojo" style={{ marginBottom: 10 }}>¿Falta el final? Si la factura es larga, toma otra foto de lo que sigue.</p>}
+            <button type="button" className="boton-suave" style={{ width: '100%' }} onClick={() => abrir({ tipo: 'escanear', fotos })}>Agregar otra foto</button>
+          </div>
+        )}
         <CampoMonto rotulo="Total" valor={monto} alCambiar={poner} />
         {/* Con los productos a la vista, los demás montos solo ayudan si el total no está claro. */}
         {r.otros.length > 0 && (!r.seguro || !porProducto || !reparto) && (

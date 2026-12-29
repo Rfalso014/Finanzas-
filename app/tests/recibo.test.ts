@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { calidad, entenderRecibo, leerQrDgii, repartir, montosDe, type LineaLeida } from '../src/dominio/recibo'
+import { calidad, entenderPaginas, entenderRecibo, leerQrDgii, repartir, montosDe, type LineaLeida } from '../src/dominio/recibo'
 
 /** Texto que un lector real sacó de facturas inventadas: rectas y nítidas, o giradas, borrosas y oscuras. Conserva sus errores. */
 const LEIDAS = JSON.parse(readFileSync(new URL('./recibos.json', import.meta.url), 'utf8')) as Record<string, LineaLeida[]>
@@ -131,6 +131,45 @@ describe('leer facturas de papel', () => {
     expect(repartir(tres, 2900, 0)).toBeNull()
     expect(repartir(tres, 2900, 100)!.reduce((s, x) => s + x.monto, 0)).toBe(2900)
     expect(repartir([], 100, 0)).toBeNull()
+  })
+
+  describe('factura larga en varias fotos', () => {
+    const cosas = Array.from({ length: 40 }, (_, i) => `${['Arroz', 'Jabon', 'Leche', 'Galletas', 'Queso', 'Papel', 'Atun', 'Salsa'][i % 8]} marca ${'abcde'[Math.floor(i / 8)]!.repeat(3)}|${20 + i * 3}.00`)
+    const suma = (l: string[]) => l.reduce((s, f) => s + Number(f.split('|')[1]) * 100, 0)
+    const pie = (n: number) => [`TOTAL|${(n / 100).toFixed(2)}`, 'Efectivo|9,000.00']
+    /** Otra distancia, otra inclinación y otro sitio en la foto. */
+    const otra = (l: LineaLeida[], giro = 0.03, k = 1.4): LineaLeida[] => l.map(({ texto, ...p }) => {
+      const g = (x: number, y: number) => [k * (x * Math.cos(giro) - y * Math.sin(giro)) + 90, k * (x * Math.sin(giro) + y * Math.cos(giro)) + 40] as const
+      const [[x1, y1], [x2, y2], [x3, y3]] = [g(p.x1, p.y1), g(p.x2, p.y2), g(p.x3, p.y3)]
+      return { texto, x1, y1, x2, y2, x3, y3 }
+    })
+    const revisar = (paginas: LineaLeida[][], cuantos: number, total: number) => {
+      const r = entenderPaginas(paginas, H)
+      expect(r.productos).toHaveLength(cuantos)
+      expect(r).toMatchObject({ total, seguro: true, comercio: 'Super Largo' })
+      expect(r.productos.reduce((s, p) => s + p.monto, 0)).toBe(total)
+    }
+
+    it('une dos fotos y cuenta una vez lo que sale en las dos', () => {
+      revisar([papel('Super Largo', ...cosas.slice(0, 23)), otra(papel(...cosas.slice(20), ...pie(suma(cosas))))], 40, suma(cosas))
+    })
+    it('funciona si no se repite nada, y con tres fotos', () => {
+      revisar([papel('Super Largo', ...cosas.slice(0, 20)), otra(papel(...cosas.slice(20), ...pie(suma(cosas))))], 40, suma(cosas))
+      revisar([papel('Super Largo', ...cosas.slice(0, 15)), otra(papel(...cosas.slice(12, 30))), otra(papel(...cosas.slice(27), ...pie(suma(cosas))), -0.02, 0.8)], 40, suma(cosas))
+    })
+    it('aguanta letras mal leídas y líneas cortadas por el borde', () => {
+      const mal = cosas.slice(20, 23).map((f) => f.replace('marca', 'narca'))
+      revisar([papel('Super Largo', ...cosas.slice(0, 23), 'l~ ,.lI'), otra(papel('.~I l,', ...mal, ...cosas.slice(23), ...pie(suma(cosas))))], 40, suma(cosas))
+    })
+    it('dos productos iguales seguidos no se pierden: decide el total', () => {
+      const l = [...cosas.slice(0, 10), 'Refresco cola|50.00', 'Refresco cola|50.00', 'Refresco cola|50.00', ...cosas.slice(10, 20)]
+      revisar([papel('Super Largo', ...l.slice(0, 11)), papel(...l.slice(11), ...pie(suma(l)))], 23, suma(l)) // sin repetir
+      revisar([papel('Super Largo', ...l.slice(0, 12)), papel(...l.slice(10), ...pie(suma(l)))], 23, suma(l)) // repitiendo dos
+    })
+    it('dos iguales con distinto precio son dos productos', () => {
+      const l = [...cosas.slice(0, 5), 'Pan de agua|30.00', 'Pan de agua|45.00', ...cosas.slice(5, 9)]
+      revisar([papel('Super Largo', ...l.slice(0, 6)), papel(...l.slice(6), ...pie(suma(l)))], 11, suma(l))
+    })
   })
 
   it('el QR de la DGII da el total exacto, y otros enlaces se ignoran', () => {

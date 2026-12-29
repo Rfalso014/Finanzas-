@@ -35,7 +35,9 @@ async function comoApk(p: Page, version: { hayNueva: boolean } | null) {
           if (metodo === 'escanear') { const e = (window as unknown as { escaneado: string[] | null }).escaneado; if (!e) throw new Error('El escáner no está listo en este teléfono. Usa «Tomar foto».'); return { paginas: e } }
           if (metodo === 'leer') {
             Object.assign(window, { imagen: (datos as { imagen: string }).imagen })
-            return { lineas: (window as unknown as { lineas: unknown[] }).lineas }
+            const w = window as unknown as { lineas: unknown[]; partes?: unknown[][]; turno?: number }
+            if (w.partes) { w.turno = (w.turno ?? -1) + 1; return { lineas: w.partes[w.turno % w.partes.length] } } // una lectura por foto
+            return { lineas: w.lineas }
           }
           const r = respuestas[`${plugin}.${metodo}`]
           if (r === null) throw new Error('sin conexión')
@@ -252,4 +254,52 @@ test('APK: la foto de una factura se convierte en un gasto, después de revisarl
   await expect(p.getByRole('dialog').getByText('Impuestos y otros')).toBeVisible()
   await foto('detalle')
   expect(errores).toEqual([])
+})
+
+test('APK: una factura larga se lee en dos fotos y lo repetido cuenta una vez', async ({ page: p }) => {
+  await comoApk(p, { hayNueva: false })
+  await p.clock.setFixedTime(new Date('2026-12-23T10:00:00'))
+  const papel = (...filas: string[]) => filas.flatMap((f, i) => f.split('|').map((texto, j) => ({ texto, x1: j * 400, y1: i * 30, x2: j * 400 + texto.length * 10, y2: i * 30, x3: j * 400, y3: i * 30 + 20 })))
+  const arriba = papel('Supermercado Largo', 'Fecha 21/12/2026', 'Arroz selecto|100.00', 'Leche entera|80.00', 'Queso blanco|150.00', 'Pan de agua|40.00')
+  const abajo = papel('Queso blanco|150.00', 'Pan de agua|40.00', 'Detergente|200.00', 'Jugo de naranja|60.00', 'TOTAL|630.00', 'EFECTIVO|700.00')
+  const partes = (x: unknown[][]) => p.evaluate((y) => { Object.assign(window, { partes: y, turno: -1 }) }, x)
+  const imagen = { name: 'foto.png', mimeType: 'image/png', buffer: await QRCode.toBuffer('hola', { width: 600, margin: 6 }) }
+  const boton = (nombre: string) => p.getByRole('button', { name: nombre, exact: true })
+  const foto = async (n: string) => {
+    await p.setViewportSize({ width: 320, height: 640 })
+    expect(await p.getByRole('dialog').evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(0)
+    await p.setViewportSize({ width: 375, height: 812 })
+    if (process.env.FOTOS) { await p.waitForTimeout(400); await p.screenshot({ path: `${process.env.FOTOS}/larga-${n}.png` }) }
+  }
+  const hoja = p.getByRole('dialog', { name: 'Revisa la factura' })
+  const completa = async () => {
+    await expect(hoja.getByLabel('Total')).toHaveValue('630')
+    await expect(hoja.getByLabel('Comercio')).toHaveValue('Supermercado Largo')
+    await expect(hoja.getByRole('status')).toContainText('suman justo el total')
+    await expect(hoja.getByRole('button', { name: /^Queso blanco/ })).toHaveCount(1)
+  }
+  await p.goto('/')
+
+  // Diciéndolo desde el principio
+  await p.getByRole('button', { name: /^Escanear/ }).click()
+  await foto('0')
+  await boton('Es muy larga: en 2 fotos').click()
+  await partes([arriba, abajo])
+  await p.getByLabel('Tomar foto').setInputFiles(imagen)
+  await expect(p.getByText('Foto 2: lo que sigue hacia abajo')).toBeVisible()
+  await foto('1')
+  await p.getByLabel('Tomar foto').setInputFiles(imagen)
+  await completa()
+  await foto('2')
+
+  // O después, cuando la primera foto salió sin el final
+  await boton('Escanear otra vez').click()
+  await partes([arriba])
+  await p.getByLabel('Tomar foto').setInputFiles(imagen)
+  await expect(hoja.getByText('¿Falta el final?')).toBeVisible()
+  await foto('3')
+  await boton('Agregar otra foto').click()
+  await partes([arriba, abajo])
+  await p.getByLabel('Tomar foto').setInputFiles(imagen)
+  await completa()
 })

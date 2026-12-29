@@ -34,6 +34,12 @@ Solo en la app de Android. No usa Internet ni computadora.
 - Las fotos pequeñas se agrandan antes de leerlas.
 - `tests/recibo.test.ts` contiene cuatro facturas reales copiadas sin nombres de personas.
 
+## Facturas largas (1.11)
+
+- «Es muy larga: en 2 fotos» al escanear, o «Agregar otra foto» al revisar. Hasta 4 fotos, de arriba abajo.
+- Conviene repetir unas tres líneas entre una foto y la siguiente. `entenderPaginas()` busca dónde se pisan y las cuenta una sola vez.
+- Si hay varias formas de unirlas (productos iguales seguidos), gana la que suma justo el total.
+
 ## Mejorar la lectura
 
 Si una factura real se lee mal, escribe sus líneas en `tests/recibo.test.ts` con `papel(...)`, comprueba que falla y ajusta `recibo.ts`. No pongas ahí datos personales: el proyecto es público.

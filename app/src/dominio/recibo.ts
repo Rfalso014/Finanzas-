@@ -310,7 +310,7 @@ function buscarProductos(filas: Fila[], comercio: string, general: string, total
   }
 
   const deComer = RESTAURANTE.test(simple(comercio)) || llanas.some((f) => /\b(mesa|taula|meser[oa]|camarer[oa])\b/.test(f))
-  const productos = hallados.filter((p) => p.monto > 0).slice(0, 80).map(({ nombre, monto }) => {
+  const productos = hallados.filter((p) => p.monto > 0).slice(0, 200).map(({ nombre, monto }) => {
     const c = deComer ? 'Alimentación' : sugerirCategoria(nombre)
     return { nombre, monto, categoria: c === 'Otros' ? general : c }
   })
@@ -355,8 +355,86 @@ export function repartir(productos: ProductoLeido[], total: Centavos, descuento:
   return lista.every((g) => g.monto > 0) ? lista : null
 }
 
-export function entenderRecibo(lineas: LineaLeida[], hoy: Fecha): Recibo {
-  const filas = enFilas(lineas.map((l) => ({ ...l, texto: despegar(l.texto) })))
+/* ---------- Facturas largas, en varias fotos ---------- */
+
+const soloLetras = (s: string) => simple(s).replace(/[^a-z\d]/g, '')
+/** Letras que hay que cambiar para pasar de un texto al otro. */
+function distancia(a: string, b: string): number {
+  let previa = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    const fila = [i]
+    for (let j = 1; j <= b.length; j++) fila.push(Math.min(previa[j]! + 1, fila[j - 1]! + 1, previa[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1)))
+    previa = fila
+  }
+  return previa[b.length]!
+}
+/** ¿Es la misma línea del papel? El lector falla alguna letra, pero si el precio cambia es otro producto. */
+function mismaFila(a: string, b: string): boolean {
+  const [x, y] = [soloLetras(a), soloLetras(b)]
+  const largo = Math.max(x.length, y.length)
+  if (Math.min(x.length, y.length) < 3) return false
+  const [m, n] = [montosDe(simple(a)).at(-1), montosDe(simple(b)).at(-1)]
+  if (m && n && m !== n) return false
+  return distancia(x, y) <= largo * 0.25
+}
+
+/**
+ * Dónde se pisan dos fotos: el final de la primera con el comienzo de la segunda, de más a menos parecido.
+ * Cada respuesta dice cuántas filas valen de la primera y desde cuál se sigue en la segunda.
+ * Las líneas cortadas por el borde de la foto no se parecen a nada: restan un punto y quedan fuera.
+ */
+function empalmes(arriba: Fila[], abajo: Fila[]): { hasta: number; desde: number }[] {
+  const [n, m] = [arriba.length, abajo.length]
+  type Celda = { puntos: number; pares: [number, number][] }
+  let previa: Celda[] = Array.from({ length: m + 1 }, (_, j) => ({ puntos: -j, pares: [] }))
+  for (let i = 1; i <= n; i++) {
+    const fila: Celda[] = [{ puntos: 0, pares: [] }] // empezar más abajo en la primera foto no cuesta nada
+    for (let j = 1; j <= m; j++) {
+      const [d, u, l] = [previa[j - 1]!, previa[j]!, fila[j - 1]!]
+      const igual = mismaFila(arriba[i - 1]!.texto, abajo[j - 1]!.texto)
+      const juntas: Celda = { puntos: d.puntos + (igual ? 2 : -1), pares: igual ? [...d.pares, [i, j]] : d.pares }
+      const salto = u.puntos >= l.puntos ? u : l
+      fila.push(juntas.puntos >= salto.puntos - 1 ? juntas : { puntos: salto.puntos - 1, pares: salto.pares })
+    }
+    previa = fila
+  }
+  const cortes = previa.filter((c) => c.puntos > 0 && c.pares.length).sort((a, b) => b.puntos - a.puntos)
+    // Se cambia de foto en medio de lo repetido, lejos de los dos bordes.
+    .map((c) => { const [hasta, desde] = c.pares[Math.floor(c.pares.length / 2)]!; return { hasta, desde } })
+  return cortes.filter((c, i) => cortes.findIndex((x) => x.hasta - x.desde === c.hasta - c.desde) === i)
+}
+
+/** Lleva las filas al tamaño de letra de la primera foto: cada una se toma desde una distancia distinta. */
+function igualar(filas: Fila[], alto: number): Fila[] {
+  const escala = alto / (medio(filas.map((f) => f.alto)) || alto || 1)
+  const borde = Math.min(...filas.map((f) => f.x))
+  return filas.map((f) => ({ ...f, alto: f.alto * escala, x: (f.x - borde) * escala }))
+}
+
+/**
+ * Una factura en varias fotos, de arriba abajo. Lo que sale en dos fotos se cuenta una sola vez.
+ * Si compraste dos cosas iguales seguidas hay varias formas de unirlas: gana la que da justo el total.
+ */
+export function entenderPaginas(paginas: LineaLeida[][], hoy: Fecha): Recibo {
+  const hojas = paginas.map(aFilas).filter((f) => f.length)
+  if (hojas.length < 2) return entenderFilas(hojas[0] ?? [], hoy)
+  const alto = medio(hojas[0]!.map((f) => f.alto))
+  let formas: Fila[][] = [igualar(hojas[0]!, alto)]
+  for (const hoja of hojas.slice(1)) {
+    const abajo = igualar(hoja, alto)
+    formas = formas.flatMap((arriba) => [
+      ...empalmes(arriba, abajo).slice(0, 3).map(({ hasta, desde }) => [...arriba.slice(0, hasta), ...abajo.slice(desde)]),
+      [...arriba, ...abajo], // las fotos no se pisan
+    ])
+  }
+  const recibos = formas.map((f) => entenderFilas(f, hoy))
+  return recibos.find((r) => calidad(r) >= 100) ?? recibos[0]!
+}
+
+const aFilas = (lineas: LineaLeida[]) => enFilas(lineas.map((l) => ({ ...l, texto: despegar(l.texto) })))
+export const entenderRecibo = (lineas: LineaLeida[], hoy: Fecha): Recibo => entenderFilas(aFilas(lineas), hoy)
+
+function entenderFilas(filas: Fila[], hoy: Fecha): Recibo {
   const textos = filas.map((f) => simple(f.texto))
   const comercio = buscarComercio(filas)
   const { total, seguro } = buscarTotal(textos)

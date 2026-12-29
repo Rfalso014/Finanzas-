@@ -1,5 +1,5 @@
 {
-  "codigo": 11,
-  "nombre": "1.10",
-  "novedades": "Tu salario se suma solo cada día de cobro: si cobras quincenal, el 15 y el 30 vuelve a entrar tu quincena. Te avisa y puedes deshacerlo."
+  "codigo": 12,
+  "nombre": "1.11",
+  "novedades": "Facturas largas en dos fotos: la app las une y cuenta una sola vez lo que se repite."
 }

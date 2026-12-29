@@ -29,8 +29,8 @@ export type HojaAbierta =
   | { tipo: 'abono'; deuda: Deuda; monto?: string }
   | { tipo: 'limite'; categoria?: string }
   | { tipo: 'saldo' }
-  | { tipo: 'escanear' }
-  | { tipo: 'recibo'; recibo: Recibo; foto: Blob }
+  | { tipo: 'escanear'; /** Partes de arriba de una factura larga. */ fotos?: Blob[] }
+  | { tipo: 'recibo'; recibo: Recibo; fotos: Blob[] }
   | { tipo: 'factura'; id: string }
   | { tipo: 'pin' }
   | { tipo: 'guardarCopia' }

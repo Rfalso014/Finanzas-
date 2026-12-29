@@ -28,8 +28,8 @@ export function HojaActual() {
     case 'abono': return <HojaAbono deuda={h.deuda} monto={h.monto} />
     case 'limite': return <HojaLimite categoria={h.categoria} />
     case 'saldo': return <HojaSaldo />
-    case 'escanear': return <HojaEscanear />
-    case 'recibo': return <HojaRecibo recibo={h.recibo} foto={h.foto} />
+    case 'escanear': return <HojaEscanear previas={h.fotos} />
+    case 'recibo': return <HojaRecibo recibo={h.recibo} fotos={h.fotos} />
     case 'factura': return <HojaFactura id={h.id} />
     case 'pin': return <HojaPin />
     case 'guardarCopia': return <HojaGuardarCopia />

@@ -31,11 +31,26 @@ async function crearDetector(): Promise<Detector> {
   }
 }
 
-/** Foto de la factura. Los códigos del lector de Windows quedan como segunda opción. */
-export function HojaEscanear() {
+const SIN_FOTOS: Blob[] = []
+
+/** El final de la última foto, para saber desde dónde seguir. */
+function FinalDeFoto({ foto }: { foto: Blob }) {
+  const [url, setUrl] = useState('')
+  useEffect(() => {
+    const u = URL.createObjectURL(foto)
+    setUrl(u)
+    return () => URL.revokeObjectURL(u)
+  }, [foto])
+  return url ? <img src={url} alt="Final de la última foto" style={{ display: 'block', width: '100%', height: 150, objectFit: 'cover', objectPosition: 'bottom', borderRadius: 20 }} /> : null
+}
+
+/** Foto de la factura; si es larga, en varias partes. Los códigos del lector de Windows quedan como segunda opción. */
+export function HojaEscanear({ previas = SIN_FOTOS }: { previas?: Blob[] }) {
   const { hoy, abrir, cerrar } = useApp()
   const [codigos, setCodigos] = useState(!esNativa) // fuera del APK no hay lector de fotos
   const [leyendo, setLeyendo] = useState(false)
+  const [fotos, setFotos] = useState(previas)
+  const [larga, setLarga] = useState(previas.length > 0)
   const [error, setError] = useState('')
   // Si cierras la hoja mientras lee, el resultado ya no debe abrir nada.
   const abierta = useRef(true)
@@ -46,10 +61,14 @@ export function HojaEscanear() {
     setError('')
     setLeyendo(true)
     try {
-      const paginas = await pedir()
-      if (!paginas.length) return setLeyendo(false)
+      const nuevas = await pedir()
+      const paginas = [...fotos, ...nuevas]
+      if (!nuevas.length || (larga && paginas.length < 2)) {
+        setFotos(paginas)
+        return setLeyendo(false)
+      }
       const recibo = await leerFoto(paginas, hoy)
-      if (abierta.current) abrir({ tipo: 'recibo', recibo, foto: paginas[0]! })
+      if (abierta.current) abrir({ tipo: 'recibo', recibo, fotos: paginas })
     } catch (x) {
       setLeyendo(false)
       setError(x instanceof Error && x.message ? x.message : 'No se pudo leer la foto.')
@@ -70,16 +89,21 @@ export function HojaEscanear() {
       <div className="formulario">
         <div style={{ textAlign: 'center' }}>
           <span style={{ display: 'inline-flex', marginBottom: 8 }}><Insignia icono="factura" color={ROSA} /></span>
-          <p role="status"><b>{leyendo ? 'Leyendo la factura…' : 'Escanéala y se llena sola'}</b></p>
-          <p className="tenue">Ponla sobre una mesa de otro color, con buena luz. El escáner la recorta y la endereza. Si es muy larga, agrega otra página sin repetir productos. Todo se lee en tu teléfono.</p>
+          <p role="status"><b>{leyendo ? 'Leyendo la factura…' : !larga ? 'Escanéala y se llena sola' : fotos.length ? `Foto ${fotos.length + 1}: lo que sigue hacia abajo` : 'Foto 1: la parte de arriba'}</b></p>
+          <p className="tenue">{!larga ? 'Ponla sobre una mesa de otro color, con buena luz. El escáner la recorta y la endereza. Todo se lee en tu teléfono.'
+            : fotos.length ? 'Que salgan otra vez las últimas tres líneas de esta foto. Lo repetido se cuenta una sola vez.'
+            : 'Acércate para que la letra se vea grande. Después tomas la parte de abajo.'}</p>
         </div>
+        {fotos.length > 0 && <FinalDeFoto foto={fotos.at(-1)!} />}
         {error && <p className="error" role="alert">{error}</p>}
         <button type="button" className="boton-primario" disabled={leyendo} onClick={() => void leer(escanearPapel)}>Escanear</button>
         <div className="fila-botones">
           {boton('Tomar foto', 'boton-suave', true)}
           {boton('Elegir una foto', 'boton-suave', false)}
         </div>
-        <button type="button" className="boton-texto" disabled={leyendo} onClick={() => setCodigos(true)}>Usar un código de la PC</button>
+        {!larga && <button type="button" className="boton-suave" disabled={leyendo} onClick={() => setLarga(true)}>Es muy larga: en 2 fotos</button>}
+        {larga && <button type="button" className="boton-texto" disabled={leyendo} onClick={() => { setFotos([]); setLarga(false); setError('') }}>Empezar de nuevo con una sola foto</button>}
+        {!larga && <button type="button" className="boton-texto" disabled={leyendo} onClick={() => setCodigos(true)}>Usar un código de la PC</button>}
       </div>
     </Hoja>
   )

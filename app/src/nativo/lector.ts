@@ -1,6 +1,6 @@
 import { registerPlugin } from '@capacitor/core'
 import type { Fecha } from '../dominio/fechas'
-import { BUENA, calidad, entenderRecibo, leerQrDgii, type LineaLeida, type Recibo } from '../dominio/recibo'
+import { BUENA, calidad, entenderPaginas, leerQrDgii, type LineaLeida, type Recibo } from '../dominio/recibo'
 
 /** El otro lado está en Java: android/app/src/main/java/…/LectorPlugin.java */
 const Lector = registerPlugin<{
@@ -37,17 +37,15 @@ async function buscarQr(archivo: Blob) {
   return leerQrDgii(jsQR(data, width, height, { inversionAttempts: 'dontInvert' })?.data ?? '')
 }
 
-/** Lee todas las páginas y las pone una debajo de otra, como si fueran un solo papel. */
-async function leerPaginas(paginas: Blob[], filtro?: string): Promise<LineaLeida[]> {
-  const todas: LineaLeida[] = []
-  let bajar = 0
+/** Lee cada foto por separado. Unirlas es trabajo de entenderPaginas(). */
+async function leerPaginas(paginas: Blob[], filtro?: string): Promise<LineaLeida[][]> {
+  const todas: LineaLeida[][] = []
   for (const pagina of paginas) {
     let lienzo: HTMLCanvasElement
     try { lienzo = await dibujar(pagina, PUNTOS, ANCHO, filtro) } catch { throw new Error('No se pudo abrir la foto. Prueba con otra.') }
     const imagen = lienzo.toDataURL('image/jpeg', 0.92)
     const { lineas } = await Lector.leer({ imagen: imagen.slice(imagen.indexOf(',') + 1) })
-    for (const l of lineas) todas.push({ ...l, y1: l.y1 + bajar, y2: l.y2 + bajar, y3: l.y3 + bajar })
-    bajar += lienzo.height
+    todas.push(lineas)
   }
   return todas
 }
@@ -55,10 +53,10 @@ async function leerPaginas(paginas: Blob[], filtro?: string): Promise<LineaLeida
 /** Lee la factura en el propio teléfono. No la envía ni la guarda. */
 export async function leerFoto(paginas: Blob[], hoy: Fecha): Promise<Recibo> {
   const lineas = await leerPaginas(paginas)
-  let recibo = entenderRecibo(lineas, hoy)
+  let recibo = entenderPaginas(lineas, hoy)
   // Si algo no cuadra se intenta otra vez con más contraste (tinta gastada, sombras) y se queda la mejor de las dos.
   if (calidad(recibo) < BUENA) {
-    const otro = await leerPaginas(paginas, 'grayscale(1) contrast(1.7) brightness(1.1)').then((l) => entenderRecibo(l, hoy)).catch(() => null)
+    const otro = await leerPaginas(paginas, 'grayscale(1) contrast(1.7) brightness(1.1)').then((l) => entenderPaginas(l, hoy)).catch(() => null)
     if (otro && calidad(otro) > calidad(recibo)) recibo = otro
   }
   let qr: ReturnType<typeof leerQrDgii> = null
