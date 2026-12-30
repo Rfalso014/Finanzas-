@@ -1,5 +1,5 @@
 {
-  "codigo": 12,
-  "nombre": "1.11",
-  "novedades": "Facturas largas en dos fotos: la app las une y cuenta una sola vez lo que se repite."
+  "codigo": 13,
+  "nombre": "1.12",
+  "novedades": "Lee mucho mejor los productos de las facturas: papel curvado, precios encima o debajo del nombre y facturas sin centavos."
 }

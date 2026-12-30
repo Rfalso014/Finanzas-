@@ -40,6 +40,17 @@ Solo en la app de Android. No usa Internet ni computadora.
 - Conviene repetir unas tres líneas entre una foto y la siguiente. `entenderPaginas()` busca dónde se pisan y las cuenta una sola vez.
 - Si hay varias formas de unirlas (productos iguales seguidos), gana la que suma justo el total.
 
+## Muchas formas de factura (1.12)
+
+- **Papel curvado o de lado:** `enderezar()` calcula cómo se dobla el papel con la inclinación de cada línea. Antes, el precio de un producto acababa junto al nombre de otro.
+- **Varias lecturas de la lista:** `buscarProductos()` prueba dónde termina la lista y si el precio va al lado, debajo o encima del nombre. Gana la forma que suma justo el total.
+- **«Colgate Total 165.00»** ya no se confunde con el total ni corta la lista. Los títulos pueden ocupar dos filas.
+- **Sin centavos** («TOTAL 1250»): se acepta si casi ninguna fila de la lista los trae.
+- **QR:** se lee primero, y su total exacto ayuda a separar los productos.
+- `tests/formatos.ts` tiene 11 formas de factura y 5 estados del papel. Si aparece una forma nueva, añádela ahí.
+
 ## Mejorar la lectura
+
+«Copiar el texto» copia también la posición de cada trozo, para repetir la lectura en la computadora.
 
 Si una factura real se lee mal, escribe sus líneas en `tests/recibo.test.ts` con `papel(...)`, comprueba que falla y ajusta `recibo.ts`. No pongas ahí datos personales: el proyecto es público.

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { armar, COSAS, FORMAS, PAPELES } from './formatos'
 import { calidad, entenderPaginas, entenderRecibo, leerQrDgii, repartir, montosDe, type LineaLeida } from '../src/dominio/recibo'
 
 /** Texto que un lector real sacó de facturas inventadas: rectas y nítidas, o giradas, borrosas y oscuras. Conserva sus errores. */
@@ -170,6 +171,31 @@ describe('leer facturas de papel', () => {
       const l = [...cosas.slice(0, 5), 'Pan de agua|30.00', 'Pan de agua|45.00', ...cosas.slice(5, 9)]
       revisar([papel('Super Largo', ...l.slice(0, 6)), papel(...l.slice(6), ...pie(suma(l)))], 11, suma(l))
     })
+  })
+
+  const letras = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '')
+  describe.each(Object.keys(PAPELES))('papel %s', (como) => {
+    it.each(Object.keys(FORMAS))('cada nombre con su precio en una factura de forma «%s»', (forma) => {
+      let s = 7
+      const azar = () => (s = (s * 16807) % 2147483647) / 2147483647
+      const r = entenderRecibo(armar(forma, como, azar), H)
+      expect(r.productos.map((p) => [letras(p.nombre), p.monto])).toEqual(COSAS.map((c) => [letras(c.n), forma === 'sinCentavos' ? Math.round((c.q * c.u) / 100) * 100 : c.q * c.u]))
+      expect(r.seguro).toBe(true)
+    })
+  })
+
+  it('un producto que se llama «total» no es el total ni corta la lista', () => {
+    const r = entenderRecibo(papel('Tienda Mia', 'ARROZ|50.00', 'COLGATE TOTAL 75ML|165.00', 'JABON|30.00', 'TOTAL|245.00', 'VISA|245.00'), H)
+    expect(r).toMatchObject({ total: 24500, seguro: true })
+    expect(r.productos.map((p) => p.monto)).toEqual([5000, 16500, 3000])
+  })
+
+  it('separa la cantidad pegada al nombre', () => expect(entenderRecibo(papel('Tienda Mia', '2GALLETAS|118.00', '7UP|25.00', 'TOTAL|143.00'), H).productos.map((p) => p.nombre)).toEqual(['Galletas', '7up']))
+
+  it('el total del QR ayuda a corregir los productos', () => {
+    const r = entenderPaginas([papel('Tienda Mia', '2 ARROZ|50.00|50.00', 'JABON|30.00', 'T~T~L|1?0.0')], H, 13000)
+    expect(r).toMatchObject({ total: 13000, seguro: true })
+    expect(r.productos.map((p) => p.monto)).toEqual([10000, 3000])
   })
 
   it('el QR de la DGII da el total exacto, y otros enlaces se ignoran', () => {

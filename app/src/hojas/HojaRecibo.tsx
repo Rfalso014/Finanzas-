@@ -79,6 +79,9 @@ export function HojaRecibo({ recibo: r, fotos }: { recibo: Recibo; fotos: Blob[]
     r.extranjera ? `La factura parece estar en otra moneda. Escribe el monto en ${ajustes.simbolo}.` : '',
   ].filter(Boolean)
 
+  /** Lo leído y dónde estaba cada trozo: con las posiciones se puede repetir la lectura y corregirla. */
+  const paraRevisar = [r.leido.join('\n'), ...(r.trozos ?? []).map((t) => t.map((l) => `${[l.x1, l.y1, l.x2, l.y2, l.x3, l.y3].map(Math.round).join(',')} ${l.texto}`).join('\n'))].join('\n---\n')
+
   const cuantos = gastos?.length ?? 1
   const guardar = () => ejecutar(
     () => registrarRecibo(gastos!, { comercio, fecha, metodo, ncf: r.ncf }),
@@ -156,7 +159,7 @@ export function HojaRecibo({ recibo: r, fotos }: { recibo: Recibo; fotos: Blob[]
         <details>
           <summary className="boton-texto" style={{ listStyle: 'none', textAlign: 'center' }}>¿Salió mal? Ver lo que leyó</summary>
           <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', font: 'inherit', fontSize: 14, margin: '4px 0 10px', padding: 14, borderRadius: 18, background: 'var(--superficie)' }}>{r.leido.join('\n')}</pre>
-          <button type="button" className="boton-suave" style={{ width: '100%' }} onClick={() => void navigator.clipboard.writeText(r.leido.join('\n')).then(() => setCopiado(true), () => {})}>{copiado ? 'Copiado' : 'Copiar el texto'}</button>
+          <button type="button" className="boton-suave" style={{ width: '100%' }} onClick={() => void navigator.clipboard.writeText(paraRevisar).then(() => setCopiado(true), () => {})}>{copiado ? 'Copiado' : 'Copiar el texto'}</button>
         </details>
         <button type="button" className="boton-texto" onClick={() => abrir({ tipo: 'escanear' })}>Escanear otra vez</button>
       </Formulario>

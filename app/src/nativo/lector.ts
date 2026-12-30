@@ -52,19 +52,19 @@ async function leerPaginas(paginas: Blob[], filtro?: string): Promise<LineaLeida
 
 /** Lee la factura en el propio teléfono. No la envía ni la guarda. */
 export async function leerFoto(paginas: Blob[], hoy: Fecha): Promise<Recibo> {
+  // El QR va primero: con el total exacto es mucho más fácil acertar los productos.
+  let qr = null as ReturnType<typeof leerQrDgii>
+  for (const p of paginas) qr ??= await buscarQr(p).catch(() => null)
   const lineas = await leerPaginas(paginas)
-  let recibo = entenderPaginas(lineas, hoy)
+  let recibo: Recibo = { ...entenderPaginas(lineas, hoy, qr?.total), trozos: lineas }
   // Si algo no cuadra se intenta otra vez con más contraste (tinta gastada, sombras) y se queda la mejor de las dos.
   if (calidad(recibo) < BUENA) {
-    const otro = await leerPaginas(paginas, 'grayscale(1) contrast(1.7) brightness(1.1)').then((l) => entenderPaginas(l, hoy)).catch(() => null)
+    const otro = await leerPaginas(paginas, 'grayscale(1) contrast(1.7) brightness(1.1)').then((l): Recibo => ({ ...entenderPaginas(l, hoy, qr?.total), trozos: l })).catch(() => null)
     if (otro && calidad(otro) > calidad(recibo)) recibo = otro
   }
-  let qr: ReturnType<typeof leerQrDgii> = null
-  for (const p of paginas) qr ??= await buscarQr(p).catch(() => null)
   if (!qr && !recibo.leido.length) throw new Error('No encontré texto en la foto. Prueba con más luz y la factura estirada.')
   if (!qr) return recibo
-  const leidos = recibo.total && recibo.total !== qr.total ? [recibo.total, ...recibo.otros] : recibo.otros
-  return { ...recibo, ...qr, seguro: true, otros: leidos.filter((n) => n !== qr.total).slice(0, 4), ...(qr.fecha && qr.fecha > hoy && { fecha: recibo.fecha }) }
+  return { ...recibo, ...qr, ...(qr.fecha && qr.fecha > hoy && { fecha: recibo.fecha }) }
 }
 
 /** Abre el escáner de documentos, que busca los bordes, endereza y recorta. Devuelve [] si lo cierras. */
